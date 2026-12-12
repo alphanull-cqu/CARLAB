@@ -1,18 +1,25 @@
 # CARLAB · 嘉陵折岸
 
-**用 Python 开一辆自己编程的车。** CARLAB 是一套在浏览器里运行的三维智能汽车实训平台，面向 Python 编程、智能汽车开发与测试、ROS 基础课程。
+**学生写 Python，代码控制车。** CARLAB 是一套在浏览器里运行的三维智能汽车实训平台，面向 Python 编程、智能汽车开发与测试、ROS 基础课程。
 
-[观看《山城巡检》项目短片（01:04，1080p）](https://github.com/alphanull-cqu/CARLAB/releases/download/v2.0.0/CARLAB-1080p.mp4)　·　[下载 Windows 学生离线包](https://github.com/alphanull-cqu/CARLAB/releases/download/v2.0.0/CARLAB-Windows.zip)　·　[学生任务单](教学资料/01-学生任务单.md)　·　[教师讲义与评分](教学资料/02-教师讲义与评分.md)
+[▶ 在线播放《山城巡检》· 01:04](https://alphanull-cqu.github.io/CARLAB/)　·　[下载 1080p 视频](https://github.com/alphanull-cqu/CARLAB/releases/download/v2.0.0/CARLAB-1080p.mp4)　·　[Windows 学生离线包](https://github.com/alphanull-cqu/CARLAB/releases/download/v2.0.0/CARLAB-Windows.zip)　·　[学生任务单](教学资料/01-学生任务单.md)　·　[教师讲义与评分](教学资料/02-教师讲义与评分.md)
 
-> 短片展示了山城场景和任务设计。当前版本的工作台见下图，Python 接口以随包学生手册为准。
+<a href="https://alphanull-cqu.github.io/CARLAB/">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/poster.jpg">
+    <img width="100%" src="docs/preview.webp" alt="点击播放完整项目短片《山城巡检》，预览车库试车、沿线巡检、施工绕行与过桥跟车">
+  </picture>
+</a>
 
-![CARLAB 2.0 实机工作台，左侧编写 Python，右侧观察车辆、摄像头和处理结果](docs/workbench.jpg)
+*点击画面观看完整短片，也可以直接打开[仓库内的 MP4](docs/CARLAB-demo.mp4)。片中工作台为早期设计，当前工作台见下方实机截图。*
 
 ## 我们做了什么
 
-我们用 Three.js 在浏览器中生成山城道路、桥梁、停车场和车辆，模拟车辆动力学、碰撞、前后摄像头、超声波、雷达和里程计。学生写的 Python 通过 Pyodide 在本机运行，每 0.05 秒读取一次数据并向车辆发送指令，物理仿真以 120 Hz 更新。
+我们用 Three.js 在浏览器中生成山城道路、桥梁、停车场和车辆，模拟车辆动力学、碰撞、前后摄像头、超声波、雷达和里程计。学生写的 Python 通过 Pyodide 在本机运行，每 0.05 秒可读取一次传感器数据并发送控制指令，物理仿真以 120 Hz 更新。
 
-每项任务只给一个空循环。按哪个键前进、松键后怎样停车、怎样从摄像头画面中找到车道线，都由学生编程实现。工作台提供 NumPy、OpenCV、接口手册、图像显示、变量监视、断点、单步和运行报告。教师可以下发任务、切换测试工况并导出成绩。
+从键盘驾驶到自编场地，9 项任务都从一个空循环开始。按哪个键前进、松键后怎样停车、怎样从摄像头画面中找到车道线，都由学生编程实现。工作台提供 NumPy、OpenCV、接口手册、图像显示、变量监视、断点、单步和运行报告。教师可以下发任务、切换测试工况并导出成绩。
+
+![CARLAB 2.0 车道保持实训。左侧是三维场景、前视图像和学生程序输出的灰度图，右侧是 Python 编辑器和终端。](docs/workbench.jpg)
 
 ## 为什么用它上课
 
