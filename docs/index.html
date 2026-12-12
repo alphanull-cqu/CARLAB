@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <title>山城巡检 · CARLAB 项目短片</title>
+    <meta name="description" content="用 64 秒了解 CARLAB 的三维山城场景、智能驾驶任务与 Python 编程实训。">
+    <style>
+      * { box-sizing: border-box }
+      body { margin: 0; background: #0a1017; color: #f4f7fb; font: 16px/1.6 system-ui, "Microsoft YaHei", sans-serif }
+      main { width: min(1120px, 93vw, max(680px, calc((100svh - 180px) * 1.7778))); margin: 0 auto; padding: 24px 0 }
+      header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+      h1 { font-size: clamp(20px, 3vw, 27px); line-height: 1.25; margin: 0; letter-spacing: .05em }
+      b { font: italic 900 1em Arial, sans-serif; margin-right: .7em; letter-spacing: -.015em }
+      b::before { content: "///"; margin-right: .25em; color: #ff702a }
+      a { color: #fff; text-underline-offset: .24em; text-decoration-color: #ff702a }
+      a:hover, a:focus-visible { color: #ffac7f }
+      header span { font-size: 14px; color: #c0ccda; font-variant-numeric: tabular-nums }
+      video { display: block; width: 100%; margin: 20px auto 16px; aspect-ratio: 16 / 9; background: #000 }
+      footer { font-size: 14px; color: #b7c5d2 }
+      @media (max-width: 560px) { main { padding-top: 16px } header { gap: 5px } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1><b>CARLAB</b>山城巡检</h1>
+        <span>项目短片　/　01:04</span>
+      </header>
+      <video controls playsinline preload="metadata" poster="poster.jpg" aria-label="山城巡检项目短片">
+        <source src="CARLAB-demo.mp4" type="video/mp4">
+        <a href="CARLAB-demo.mp4">下载项目短片</a>
+      </video>
+      <footer>
+        <a href="https://github.com/alphanull-cqu/CARLAB#readme">查看项目源码与教学资料</a>
+        <span>片中工作台为早期设计，当前版本见项目首页。</span>
+        <a href="https://github.com/alphanull-cqu/CARLAB/releases/download/v2.0.0/CARLAB-1080p.mp4">下载 1080p 原声版</a>
+      </footer>
+    </main>
+  </body>
+</html>
