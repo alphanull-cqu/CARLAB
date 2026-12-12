@@ -1,0 +1,11 @@
+node_modules/
+dist/
+public/python/*
+!public/python/*.whl
+*.log
+*.tsbuildinfo
+.env
+.env.*
+.DS_Store
+.vscode/
+.idea/

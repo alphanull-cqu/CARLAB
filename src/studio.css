@@ -1,0 +1,772 @@
+body.dock {
+  --head: 54px;
+  --left: 49vw;
+  --screen: calc(51vh - 18px);
+  --surface: #0f202e;
+  --border: #233b4a;
+}
+body.dock #world {
+  inset: var(--head) auto auto 0;
+  width: var(--left);
+  height: var(--screen);
+}
+body.dock #hud {
+  right: 0;
+  background: none;
+}
+body.dock #hud > :not(#notice) {
+  display: none !important;
+}
+body.dock #hud #notice {
+  position: fixed;
+  top: auto;
+  bottom: 12px;
+  z-index: 30;
+}
+body.dock #bench {
+  display: block;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#bench section,
+#bench header {
+  position: absolute;
+  background: var(--surface);
+  pointer-events: auto;
+}
+#bench .bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  min-width: 0;
+  flex: none;
+}
+#bench .space {
+  flex: 1;
+  min-width: 0;
+}
+#bench button,
+#bench select,
+#bench input {
+  border-radius: 5px;
+  font:
+    500 12px/1.5 'Microsoft YaHei UI',
+    sans-serif;
+  padding: 5px 10px;
+  white-space: nowrap;
+}
+#bench .labhead {
+  height: var(--head);
+  inset: 0 0 auto 0;
+  border-bottom: 1px solid var(--border);
+  background: #091724;
+  gap: 10px;
+  padding: 0 17px;
+}
+.labhead .logo {
+  font: italic 1000 21px Arial;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-right: 12px;
+}
+.labhead .bars {
+  height: 17px;
+}
+.labhead #pyState {
+  font-size: 11px;
+  color: var(--cyan);
+  margin-right: 7px;
+}
+#bench #variant {
+  width: auto;
+  min-width: 0;
+  max-width: 155px;
+}
+#bench button[data-act='manual'] {
+  color: var(--cyan);
+  border: 1px solid #448081;
+  background: #16353e;
+}
+#bench .workspace,
+#bench .manual {
+  top: var(--head);
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+#bench .workspace {
+  right: 0;
+  left: var(--left);
+  border-left: 1px solid var(--border);
+}
+#bench .manual {
+  left: 0;
+  width: var(--left);
+  z-index: 2;
+}
+#bench .manual .bar {
+  min-height: 54px;
+  border-bottom: 1px solid var(--border);
+}
+#entries {
+  flex: 1;
+  padding: 0 18px 25px;
+  overflow: auto;
+  color: #bfd0dc;
+  user-select: text;
+  font-size: 13px;
+}
+#entries > div {
+  background: #0a1825;
+  margin: 12px 0;
+  padding: 13px 16px;
+  line-height: 1.7;
+  border-radius: 7px;
+}
+#entries .locked {
+  opacity: 0.6;
+}
+#entries p {
+  margin: 10px 0;
+}
+#entries b,
+#entries code {
+  font:
+    14px Consolas,
+    monospace;
+  color: var(--cyan);
+  overflow-wrap: anywhere;
+}
+#entries code {
+  color: #ffc594;
+}
+#entries small {
+  float: right;
+}
+#bench .instrument {
+  top: calc(var(--head) + var(--screen));
+  left: 0;
+  bottom: 0;
+  width: var(--left);
+  display: flex;
+  flex-direction: column;
+}
+#bench .tabbar {
+  height: 42px;
+  border-bottom: 1px solid var(--border);
+  padding: 0 9px;
+  gap: 5px;
+}
+#bench .tabbar button[data-act^='tab'] {
+  background: transparent;
+  border-radius: 0;
+  line-height: 29px;
+  color: #a5bece;
+  font-size: 13px;
+}
+#bench .tabbar button.active {
+  color: var(--cyan);
+  box-shadow: 0 2px var(--cyan);
+}
+#bench .scroll {
+  overflow: auto;
+  user-select: text;
+  scrollbar-color: #395568 #10202d;
+  scrollbar-width: thin;
+}
+#readout,
+#trace {
+  margin: 0;
+  flex: 1;
+  padding: 12px 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    13px/1.7 Consolas,
+    'Microsoft YaHei UI',
+    monospace;
+  color: #c4dded;
+}
+#curve,
+#monitor {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 7px 12px;
+  gap: 7px;
+}
+#chart {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+#panes {
+  flex: 1;
+  min-height: 0;
+}
+#keyPane,
+#imagePane,
+.strip {
+  display: grid;
+  gap: 10px;
+  height: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#keyPane {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#keyPane > div,
+.strip > div,
+#panes figure {
+  border-radius: 6px;
+  background: #081622;
+  min-width: 0;
+  overflow: hidden;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+#keyPane > div {
+  padding: 0 14px;
+  gap: 10px;
+  border: 1px solid #233745;
+}
+#keyPane b {
+  font:
+    600 clamp(14px, 1.35vw, 23px) Consolas,
+    'Microsoft YaHei UI',
+    monospace;
+  color: var(--cyan);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-height: 48%;
+}
+#imagePane figure {
+  position: relative;
+  align-items: center;
+  justify-content: flex-start;
+}
+#imagePane canvas {
+  height: calc(100% - 28px);
+  width: 100%;
+  object-fit: contain;
+}
+#imagePane figure > span {
+  position: absolute;
+  top: 52%;
+  font:
+    13px Consolas,
+    'Microsoft YaHei UI',
+    monospace;
+  color: #7997a9;
+}
+#imagePane figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 28px;
+  padding-right: 8px;
+  color: #99baca;
+  font:
+    11px Consolas,
+    monospace;
+}
+#imagePane select {
+  padding: 2px 7px;
+  background: transparent;
+  max-width: 65%;
+  color: #dbeafa;
+}
+#signals {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  height: 54px;
+}
+#signals > div {
+  padding: 0 13px;
+}
+#signals b {
+  font:
+    600 19px Consolas,
+    monospace;
+}
+#signals div:nth-child(even) b {
+  color: var(--cyan);
+}
+#bench .timeline {
+  height: 41px;
+  color: #bdd4e2;
+  font:
+    12px Consolas,
+    monospace;
+  border-top: 1px solid var(--border);
+}
+#bench .timeline button {
+  font: 20px/21px Arial;
+  padding: 2px 10px;
+}
+#stamp {
+  white-space: nowrap;
+}
+#bench #seek {
+  flex: 1;
+  min-width: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--cyan);
+}
+#goto {
+  width: 89px;
+}
+#bench .briefhead {
+  height: 42px;
+  color: #f6f9fb;
+  gap: 10px;
+}
+#bench .briefhead #mode {
+  font-size: 11px;
+  color: #ffaf7b;
+  letter-spacing: 1px;
+  background: #493025;
+  padding: 2px 6px;
+  border-radius: 3px;
+}
+#bench #brief {
+  margin: 0 14px 7px;
+  border: none;
+  background: none;
+  border-radius: 0;
+  color: #b3cad9;
+  line-height: 1.65;
+  padding: 0;
+  max-height: 22vh;
+  overflow: auto;
+  font-size: 13px;
+  user-select: text;
+}
+#brief b {
+  color: #69d9cf;
+  font-size: 12px;
+  margin-right: 10px;
+}
+#bench .filebar,
+#bench .consolehead {
+  height: 39px;
+  border-block: 1px solid var(--border);
+  background: #122433;
+}
+#bench .filebar strong {
+  font:
+    600 14px Consolas,
+    monospace;
+}
+#bench .filebar em {
+  font: bold 12px Consolas;
+  color: #ffc169;
+  margin-right: 5px;
+}
+#bench .filebar button,
+#bench .consolehead button,
+#bench .briefhead button {
+  color: #c0d6e2;
+  font-size: 12px;
+  background: transparent;
+  padding: 4px 6px;
+}
+#bench button:hover:not(:disabled) {
+  filter: brightness(1.28);
+}
+#bench #editor {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: 0;
+  background: #07131f;
+}
+#bench .cm-editor {
+  font-size: clamp(14px, 1vw, 17px);
+}
+#bench .cm-scroller {
+  overflow: auto;
+}
+#bench .cm-placeholder {
+  font-size: 13px;
+  color: #7792a6;
+}
+#bench .runbar {
+  height: 54px;
+  border-top: 1px solid var(--border);
+}
+#bench .runbar button {
+  padding: 6px 15px;
+  font-size: 13px;
+  font-weight: 600;
+}
+#bench .runbar .primary {
+  min-width: 95px;
+}
+#bench [data-act='stop'] {
+  color: #ffad8c;
+}
+#bench #runStatus,
+#bench #lineInfo {
+  color: var(--cyan);
+}
+#bench .consolehead {
+  height: 33px;
+  font-size: 12px;
+}
+#bench #console {
+  height: 14vh;
+  max-height: none;
+  min-height: 48px;
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+#bench #roadbar,
+#bench #livebar {
+  position: absolute;
+  left: 0;
+  width: var(--left);
+  font-size: 12px;
+}
+#bench #livebar {
+  top: calc(var(--head) + 11px);
+}
+#bench #livebar button,
+#focusFlag,
+#roadState,
+#speedValue {
+  color: white;
+  background: #081722da;
+  border: 1px solid #c7ddee40;
+  border-radius: 5px;
+  padding: 4px 9px;
+  backdrop-filter: blur(5px);
+}
+#bench #roadbar {
+  top: calc(var(--head) + var(--screen) - 40px);
+}
+#speedValue {
+  font: 600 15px Consolas;
+  color: var(--cyan);
+}
+#roadState {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.wideview {
+  --left: 100vw;
+  --screen: calc(100vh - var(--head));
+}
+body.wideview #bench .instrument,
+body.wideview #bench .workspace {
+  display: none;
+}
+@media (max-width: 1100px) {
+  body.dock:not(.wideview) {
+    --left: 48vw;
+  }
+  #bench .labhead {
+    gap: 6px;
+    padding: 0 8px;
+  }
+  #bench .bar {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  #bench button,
+  #bench .runbar button {
+    padding: 5px 8px;
+  }
+  #bench .labhead .logo {
+    font-size: 16px;
+    margin: 0;
+  }
+  #bench #saved {
+    display: none;
+  }
+  #bench .tabbar button {
+    padding-inline: 5px;
+  }
+  #signals {
+    gap: 4px;
+  }
+  #signals > div {
+    padding: 0 7px;
+  }
+}
+@media (max-height: 740px) {
+  body.dock:not(.wideview) {
+    --head: 48px;
+    --screen: calc(50vh - 19px);
+  }
+  #bench #brief {
+    font-size: 12px;
+  }
+  #bench .briefhead,
+  #bench .filebar {
+    height: 36px;
+  }
+  #bench .runbar {
+    height: 45px;
+  }
+  #bench #console {
+    height: 12vh;
+  }
+  #signals {
+    height: 45px;
+  }
+  #signals b {
+    font-size: 16px;
+  }
+  #bench .tabbar {
+    height: 39px;
+  }
+  #keyPane > div {
+    gap: 4px;
+    padding: 0 9px;
+  }
+}
+
+#bench .cm-lineNumbers {
+  cursor: pointer;
+}
+#bench .cm-lineNumbers .cm-gutterElement:hover {
+  color: #ffb688;
+}
+#bench .cm-lineNumbers .break-here {
+  background: #b93935 !important;
+  border-radius: 4px;
+  color: white;
+}
+#bench .filebar label {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  color: #bcd1dc;
+  gap: 4px;
+  cursor: pointer;
+}
+#bench #traceEnabled {
+  accent-color: var(--cyan);
+  margin: 0;
+}
+#bench #console.err {
+  color: #ffa87a;
+}
+@media (max-width: 1140px) {
+  #bench #saved {
+    display: none;
+  }
+  #bench .filebar {
+    padding-inline: 5px;
+    gap: 3px;
+  }
+}
+
+#readout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+  padding: 10px;
+}
+#readout > div {
+  display: flex;
+  align-items: baseline;
+  padding: 6px 8px;
+  gap: 6px;
+  background: #091824;
+  border-radius: 5px;
+  flex-wrap: wrap;
+}
+#readout > div small {
+  flex: 1;
+}
+#readout > div strong {
+  color: var(--cyan);
+  font:
+    600 14px Consolas,
+    monospace;
+}
+#readout > div i {
+  color: #aac2d0;
+  font:
+    11px Consolas,
+    monospace;
+}
+#readout .groupTitle {
+  grid-column: 1/-1;
+  font-size: 12px;
+  margin-top: 2px;
+}
+body.coding #bench .workspace {
+  left: 0;
+  z-index: 3;
+}
+body.coding #bench #brief,
+body.coding #bench [data-act='brief'] {
+  display: none;
+}
+body.coding #bench .cm-editor {
+  font-size: 17px;
+}
+@media (max-width: 1040px) {
+  #readout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* The challenge clock stays in the common header, including editor and camera modes. */
+#challengeClock {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  position: relative;
+  background: #112d38;
+  color: #66f4d4;
+  border: 1px solid #2f5459;
+  line-height: 1;
+  padding: 7px 12px;
+  border-radius: 6px;
+}
+#challengeClock::before {
+  content: '';
+  display: block;
+  height: 12px;
+  width: 12px;
+  border: 1.5px solid;
+  border-radius: 50%;
+  background:
+    linear-gradient(currentColor, currentColor) 50% 24%/1.5px 42% no-repeat,
+    linear-gradient(currentColor, currentColor) 72% 55%/33% 1.5px no-repeat;
+}
+#challengeClock span {
+  font-size: 12px;
+  font-weight: 600;
+}
+#challengeClock b {
+  font:
+    bold 18px/1 Consolas,
+    monospace;
+  letter-spacing: 1px;
+}
+#challengeClock.urgent {
+  background: #421c1b;
+  border-color: #af4630;
+  color: #ff956a;
+}
+@media (max-width: 1060px) {
+  #challengeClock span {
+    display: none;
+  }
+  #challengeClock {
+    padding: 6px 9px;
+    gap: 5px;
+  }
+}
+@media (max-width: 940px) {
+  #bench .labhead:has(#challengeClock:not([hidden])) .logo {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  #bench .labhead:has(#challengeClock:not([hidden])) #pyState {
+    display: none;
+  }
+}
+body.timed-out #hud {
+  display: none;
+}
+body.timed-out #overlay {
+  background:
+    radial-gradient(ellipse at 50% 38%, transparent 31%, #050c176b 100%),
+    linear-gradient(transparent 40%, #080e1a45 56%, #060d18eb 87%, #040810 100%);
+  backdrop-filter: none;
+  z-index: 40;
+  text-align: center;
+  align-items: end;
+}
+#gameOver {
+  margin-bottom: clamp(28px, 7vh, 110px);
+  outline: none;
+  animation: revealEnd 0.46s 0.78s both cubic-bezier(0.2, 0.7, 0.12, 1);
+  text-shadow: 0 3px 15px #1909068a;
+}
+#gameOver .overTimer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #ffb381;
+  font:
+    700 clamp(12px, 1vw, 19px) 'Microsoft YaHei UI',
+    sans-serif;
+  letter-spacing: 1.5px;
+}
+#gameOver i {
+  width: 52px;
+  height: 2px;
+  background: #ff7834;
+  transform: skew(-25deg);
+}
+#gameOver h1 {
+  margin: 8px 0 0;
+  color: #fffaf2;
+  font:
+    italic 1000 clamp(50px, min(9vw, 12vh), 170px)/1 Arial,
+    sans-serif;
+  letter-spacing: -0.045em;
+  text-shadow:
+    0 0.044em 0 #9c351d,
+    0 0.1em 0.32em #2d0d0e87;
+}
+#gameOver p {
+  color: #e4ecf3;
+  margin: 1.8vh 0 3vh;
+  font-weight: 500;
+  font-size: clamp(14px, 1.1vw, 22px);
+}
+#gameOver .overActions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+#gameOver button {
+  min-width: 132px;
+  padding: 12px 25px;
+  font-size: 15px;
+}
+#gameOver .primary {
+  background: #ff792c;
+  box-shadow: 0 6px 22px #e1431229;
+}
+@keyframes revealEnd {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #gameOver {
+    animation: none;
+  }
+}
