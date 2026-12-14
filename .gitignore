@@ -9,3 +9,12 @@ public/python/*
 .DS_Store
 .vscode/
 .idea/
+
+teacher/bin/
+
+# Local classroom data
+*.carlab
+班级成绩.sqlite*
+嘉陵杯记录.jsonl
+*.xlsx
+release/

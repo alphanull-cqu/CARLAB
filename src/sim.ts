@@ -112,7 +112,10 @@ export class Simulation {
   leadS = 0
   phase = 0
   blocks: Block[]
-  time = 0
+  steps = 0
+  get time() {
+    return this.steps * dt
+  }
   slip = 0
   vy = 0
   travel = 0
@@ -166,6 +169,11 @@ export class Simulation {
       } else this.lead.speed = 7.2
     }
   }
+  surface = roadInfo
+  trackGrade(s: number, dx: number, dz: number) {
+    const spot = at(s)
+    return spot.slope * dot({ x: dx, z: dz }, forward(spot.yaw))
+  }
   obstacles() {
     const obs = [...this.blocks, ...parking, ...cones]
     if (this.lead) obs.push({ ...this.lead, kind: 'lead', w: 2.15, l: 4.45 })
@@ -209,7 +217,7 @@ export class Simulation {
       // 沿射线寻找路肩或围栏。前后探头保持中央及左右三个通道
       for (let a = 0.14; a < best; a += 0.36) {
         const q = add(start, dir, a)
-        if (roadInfo(q.x, q.z).gap < 0) {
+        if (this.surface(q.x, q.z).gap < 0) {
           best = a
           break
         }
@@ -270,7 +278,7 @@ export class Simulation {
   }
   step(cmd: Command) {
     if (this.status) return
-    this.time += dt
+    this.steps++
     const p = this.p,
       spec = [
         [21, 5.6, 9.45],
@@ -306,7 +314,7 @@ export class Simulation {
     this.yawRate = p.air < 0.01 ? angular : 0
     const dist = p.speed * dt * Math.cos(p.pitch),
       q = add(p, forward(p.yaw + this.slip), dist)
-    const info = roadInfo(q.x, q.z)
+    const info = this.surface(q.x, q.z)
     const f = forward(p.yaw),
       r = right(p.yaw)
     const over =
@@ -314,10 +322,10 @@ export class Simulation {
       [-1, 1].some((a) =>
         [-1, 1].some((b) => {
           const u = add(add(q, f, a * 2.15), r, b * 1.067)
-          return roadInfo(u.x, u.z).gap < 0.13
+          return this.surface(u.x, u.z).gap < 0.13
         }),
       )
-    if (over || (q.z > 143.05 && q.x < -69)) {
+    if (over || (this.surface === roadInfo && q.z > 143.05 && q.x < -69)) {
       p.yaw = oldYaw
       this.crash('驶出铺装边界 · 降低入弯速度并提前回舵', true)
       return
@@ -337,7 +345,7 @@ export class Simulation {
         return
       }
     }
-    const rampY = ramp(q.x, q.z)
+    const rampY = this.surface === roadInfo ? ramp(q.x, q.z) : 0
     if (p.air <= 0 && rampY + info.y > p.y + 0.28) {
       p.yaw = oldYaw
       this.crash('碰到跳台侧面 · 从黄线入口驶入', false)
@@ -360,7 +368,7 @@ export class Simulation {
       }
     } else {
       p.y = deck
-      const grade = rampY ? -0.204 * f.x : at(info.s).slope * dot(f, forward(at(info.s).yaw))
+      const grade = rampY ? -0.204 * f.x : this.trackGrade(info.s, f.x, f.z)
       p.pitch = Math.atan(grade)
     }
     Object.assign(p, q)

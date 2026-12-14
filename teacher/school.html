@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>CARLAB · 教师管理</title>
+    <link rel="stylesheet" href="/school.css" />
+    <script defer src="/school.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><i></i>CARLAB <sup>3.1</sup></div>
+      <div class="nav">教师管理<span>基础挑战</span></div>
+      <div class="space"></div>
+      <small id="service">连接主机中</small><a class="race" href="/race">嘉陵杯观赛台　↗</a>
+    </header>
+    <main>
+      <section class="top">
+        <div class="title">
+          <div class="kicker">MOUNTAIN　/　01</div>
+          <h1>班级成绩</h1>
+        </div>
+        <div class="actions">
+          <select id="classes" aria-label="当前班级" hidden></select
+          ><button id="new">＋ 创建班级</button><a class="primary" id="export" hidden>导出 Excel　↓</a>
+        </div>
+      </section>
+      <section class="welcome" id="welcome" hidden>
+        <div>
+          <div class="kicker">CARLAB　 /　 教师主机</div>
+          <h2>从第一个班级开始</h2>
+          <p>创建班级后，把邀请发给学生。学生在园区右上角打开「班级」，粘贴邀请即可加入。</p>
+          <button class="primary" id="first">创建班级　→</button>
+        </div>
+        <div class="art">
+          <svg viewBox="0 0 420 250" fill="none" aria-hidden="true">
+            <path
+              d="M-5 201L109 84Q128 64 150 80L246 155Q274 175 292 143L390 6"
+              stroke="#203e50"
+              stroke-width="66"
+            />
+            <path
+              d="M-5 201L109 84Q128 64 150 80L246 155Q274 175 292 143L390 6"
+              stroke="#7999aa"
+              stroke-dasharray="13 10"
+              stroke-width="2"
+            />
+            <path
+              d="M131 30L151 78L131 69L111 78Z"
+              stroke="#122c3c"
+              stroke-width="5"
+              fill="#6bffde"
+              transform="rotate(45,131,68)"
+            />
+            <circle cx="261" cy="156" r="9" fill="#ff8747" />
+          </svg>
+        </div>
+      </section>
+      <div id="dashboard" hidden>
+        <section class="cards">
+          <div class="invite">
+            <div>
+              <div class="hint">六位班级码</div>
+              <strong id="pin"></strong>
+            </div>
+            <div class="address">
+              <select id="hosts" aria-label="教师电脑地址"></select
+              ><button id="copy">复制入班邀请</button>
+            </div>
+          </div>
+          <div>
+            <div class="hint">当前在线 <span class="dot"></span></div>
+            <strong id="online"></strong><small id="enrolled"></small>
+          </div>
+          <div>
+            <div class="hint">六项全过</div>
+            <strong id="complete"></strong><small> 人</small>
+          </div>
+          <div>
+            <div class="hint">已收有效项目</div>
+            <strong id="received"></strong><small id="possible"></small>
+          </div>
+        </section>
+        <div class="state">
+          <span id="state"></span><button class="link" id="toggle"></button><span class="space"></span
+          ><button id="privacy" class="link">投影模式</button>
+        </div>
+        <section class="panel">
+          <div class="filters">
+            <nav id="tabs"></nav>
+            <input
+              id="find"
+              aria-label="查找学生"
+              placeholder="查找姓名或学号"
+              type="search"
+              maxlength="40"
+            />
+          </div>
+          <div class="scroll">
+            <table>
+              <thead id="columns"></thead>
+              <tbody id="body"></tbody>
+            </table>
+          </div>
+          <div id="empty" class="empty" hidden></div>
+          <footer>
+            以教师主机收到并复核的最快有效用时排名，同分并列。综合榜须交齐六项。<span
+              >山地试验园　 /　 120 Hz</span
+            >
+          </footer>
+        </section>
+      </div>
+    </main>
+    <dialog id="add">
+      <form id="newClass">
+        <div class="kicker">CLASS　 /　 01</div>
+        <h2>创建班级</h2>
+        <label for="title">班级名称</label
+        ><input
+          id="title"
+          placeholder="例如　智能汽车 2026 级 1 班"
+          required
+          maxlength="42"
+          autocomplete="off"
+        />
+        <p>每个班级独立收取成绩，生成专属六位班级码。</p>
+        <div class="actions">
+          <button type="button" id="cancel">取消</button
+          ><button id="create" class="primary">创建并开始收取</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="detail">
+      <div class="detailHead">
+        <h2 id="student"></h2>
+        <span id="num"></span><span class="space"></span><button id="transfer">换机码</button
+        ><button id="back">关闭　×</button>
+      </div>
+      <div class="review">
+        <aside>
+          <div class="kicker">提交历史</div>
+          <div id="history"></div>
+        </aside>
+        <section id="runview" hidden>
+          <div class="actions" id="controls">
+            <select id="leg" aria-label="工况"></select
+            ><span id="time"></span>
+            <div class="space"></div>
+            <button id="getPy">源码 ↓</button><button id="getJSON">报告 ↓</button>
+          </div>
+          <div class="reviewBody">
+            <div class="telemetry">
+              <canvas id="map" width="720" height="720"></canvas
+              ><input id="scrub" type="range" min="0" value="0" aria-label="回放进度" />
+              <div class="actions"><button id="play">▶ 回放</button><small id="moment"></small></div>
+              <div id="snapshot"></div>
+            </div>
+            <div class="inspect">
+              <nav>
+                <button id="py" class="selected">Python 源码</button><button id="raw">传感器与控制</button>
+              </nav>
+              <pre id="text"></pre>
+            </div>
+          </div>
+        </section>
+        <div id="none" class="empty">正在读取记录…</div>
+      </div>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+  </body>
+</html>

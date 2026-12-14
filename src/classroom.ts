@@ -1,9 +1,10 @@
 import { Report, validReport, storeReport } from './report'
+import { teacher } from './vault'
 export type Assignment = { course: string; stage: number; variant: number }
-type Link = { peer: RTCPeerConnection; channel?: RTCDataChannel; student: boolean; name: string }
+type Link = { peer: RTCPeerConnection; channel?: RTCDataChannel; student: boolean; name: string; no?: string }
 type Invite = { room: string; sdp: RTCSessionDescriptionInit }
 type Packet =
-  | { kind: 'profile'; name: string }
+  | { kind: 'profile'; name: string; no?: string }
   | { kind: 'task'; job: Assignment }
   | { kind: 'report'; report: Report }
   | { kind: 'receipt'; id: number }
@@ -20,7 +21,7 @@ export class Classroom {
   get online() {
     return [...this.links.values()].filter((l) => l.channel?.readyState === 'open')
   }
-  create(room: string, student: boolean, username: string) {
+  create(room: string, student: boolean, username: string, no = '') {
     const peer = new RTCPeerConnection({ iceServers: [] })
     const entry: Link = { peer, student, name: student ? '教师' : '待配对' }
     this.links.set(room, entry)
@@ -33,7 +34,7 @@ export class Classroom {
       let incoming = ''
       channel.onopen = () => {
         this.say('已建立点对点连接')
-        if (student) this.send(entry, { kind: 'profile', name: username })
+        if (student) this.send(entry, { kind: 'profile', name: username, no })
       }
       channel.onclose = () => this.update()
       channel.onmessage = async ({ data }) => {
@@ -49,6 +50,7 @@ export class Classroom {
           const msg = JSON.parse(incoming) as Packet
           incoming = ''
           if (!student && msg.kind === 'profile') {
+            entry.no = String(msg.no || '').slice(0, 40)
             entry.name = String(msg.name).slice(0, 36)
             this.say(entry.name + ' 已加入')
           }
@@ -67,8 +69,9 @@ export class Classroom {
           if (!student && msg.kind === 'report') {
             const r = validReport(msg.report)
             r.source = '课堂直连'
+            if (entry.no && r.studentNo !== entry.no) throw Error('学号不一致')
             r.student = entry.name
-            await storeReport(r)
+            await storeReport(r, teacher())
             this.send(entry, { kind: 'receipt', id: r.id })
             this.say('已收到 ' + entry.name + ' 的报告，可在班级成绩页复核')
           }
@@ -101,11 +104,11 @@ export class Classroom {
       entry = this.create(room, false, '')
     return this.local(entry.peer, room)
   }
-  async pair(input: string, username: string) {
+  async pair(input: string, username: string, no = '') {
     const data = JSON.parse(atob(input.trim())) as Invite
     if (!data.room || typeof data.room !== 'string' || !data.sdp) throw Error('配对码无效')
     if (data.sdp.type === 'offer') {
-      const link = this.create(data.room, true, username)
+      const link = this.create(data.room, true, username, no)
       await link.peer.setRemoteDescription(data.sdp)
       return this.local(link.peer, data.room)
     }

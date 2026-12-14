@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CARLAB 3.1 使用手册 · AlphaNull 智能汽车实验室</title>
+<meta name="description" content="从第一次驾驶到嘉陵杯。学生建档、Python 调试、班级提交、教师收件复核、成绩导出和十项任务验收说明。">
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#102b3b;--soft:#496373;--line:#d9e3e7;--green:#006f68;--accent:#ff8247;--paper:#f3f7f8;--mono:Consolas,Menlo,monospace;color:var(--ink);background:#fff;font:16px/1.8 system-ui,"Microsoft YaHei UI","PingFang SC",sans-serif;scroll-padding-top:86px}
+*{box-sizing:border-box}body,h1,h2,h3,p,figure,pre{margin:0}body{overflow-wrap:anywhere}a{color:var(--green);text-underline-offset:3px;text-decoration-thickness:1px}a:hover{color:#ae460d}button,input{font:inherit}button,summary{cursor:pointer}a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #e37c3d;outline-offset:4px}
+.wrap{max-width:1270px;width:92%;margin:auto}
+header{position:sticky;top:0;z-index:3;background:#081722;color:#fff;border-bottom:1px solid #213440}
+header .wrap,header nav,.actions,footer .wrap{display:flex;align-items:center;gap:21px}header .wrap,footer .wrap{justify-content:space-between;height:64px}
+.logo{font:italic 900 24px Arial;letter-spacing:-1px;display:flex;align-items:center;gap:9px}.logo i{width:22px;height:18px;transform:skewX(-22deg);background:repeating-linear-gradient(to right,var(--accent) 0 5px,transparent 5px 8px)}.logo sup{align-self:flex-start;color:var(--accent);font:800 12px Arial;letter-spacing:0}
+header a,footer a,header button,.actions a{text-decoration:none;color:inherit}header nav,footer{font-size:14px}header nav{color:#bed2df}header button{padding:0;border:none;background:none}header a:hover,footer a:hover,header button:hover{color:#67e5cd}
+.read{position:absolute;bottom:-1px;left:0;width:0;height:2px;background:var(--accent)}
+.hero{background:#0c2334;color:white;isolation:isolate;position:relative;overflow:hidden}
+.hero img{position:absolute;z-index:-2;right:0;top:0;height:100%;width:62%;object-fit:cover;object-position:50% 58%}
+.hero:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(95deg,#0c2334 0%,#0c2334 39%,#0c2334d4 48%,#0c233400 74%),linear-gradient(0deg,#031d2b40,transparent 40%)}
+.hero .wrap{padding:57px 0 56px;min-height:370px}.hero small,article small,.tag{font:700 12px/1.5 var(--mono);letter-spacing:1.5px}.hero small{color:#6dedd5}
+h1{font-size:clamp(34px,4.4vw,62px);line-height:1.3;margin:12px 0 17px;letter-spacing:-2px}h1 em{font-style:normal;color:var(--accent)}
+.hero p{max-width:min(540px,49%);color:#cbdee9;line-height:1.85}.hero strong{color:#fff;font-weight:500}.actions{gap:12px;flex-wrap:wrap;margin-top:24px}.actions a{border:1px solid #7191a4;padding:9px 19px;font-size:15px;font-weight:700;border-radius:5px;background:#163145}.actions a:first-child{color:#102536;background:#65e7cc;border-color:#65e7cc}.actions a:hover{background:#fff;color:#142e3e}
+.layout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:6%;padding:40px 0 80px}
+aside{align-self:start;position:sticky;top:94px;max-height:calc(100vh - 115px);overflow:auto;padding-right:10px}
+.tag{color:#546f7d;display:block;margin:0 0 13px 14px}aside nav{display:grid;gap:3px}aside a{padding:7px 10px 7px 13px;display:flex;gap:14px;align-items:center;text-decoration:none;border-left:3px solid transparent;border-radius:0 5px 5px 0;color:#425c6d;font-size:14px}aside a span{font:13px var(--mono);color:#6b8590}aside a:hover{background:#eef3f6}aside a.current{color:var(--green);background:#e5f5f1;border-color:#139088;font-weight:bold}aside a.current span{color:var(--green)}
+main{max-width:900px;min-width:0}section{padding:0 0 42px}section+section{border-top:1px solid var(--line);padding-top:38px}
+h2{display:flex;align-items:center;font-size:clamp(23px,2.5vw,30px);line-height:1.35;gap:14px;letter-spacing:-.6px;margin-bottom:22px}h2 span{color:#c85119;font:italic 700 .92em var(--mono);letter-spacing:-1px}h3{font-size:19px;margin:24px 0 10px;line-height:1.5}
+main p{margin:13px 0}main li{margin:8px 0}li::marker{font-weight:bold;color:var(--green)}ul,ol{padding-left:1.65em}
+figure{margin:22px 0 12px}figure img{display:block;width:100%;border-radius:7px;border:1px solid #102b3b12;cursor:zoom-in}figcaption{font-size:13px;color:#516b7b;margin:7px 0 0;line-height:1.65}
+code{font-family:var(--mono);font-size:.93em;color:#065d5b;background:#edf5f5;padding:2px 5px;border-radius:4px}
+pre{padding:19px 22px;background:#0b2030;border-radius:6px;margin:17px 0;overflow:auto;line-height:1.65}pre code{background:none;color:#b0fae8;padding:0}
+blockquote{background:#fdf4ea;border-left:3px solid var(--accent);padding:14px 18px;margin:18px 0 0;font-size:15px}blockquote p{margin:0}
+.table{overflow:auto;border:1px solid var(--line);border-radius:7px;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.65;text-align:left}th,td{vertical-align:top;padding:12px 15px}th{background:#133044;color:white;font-weight:600}td{border-top:1px solid var(--line)}tr:nth-child(even) td{background:var(--paper)}td:first-child{font-weight:600;min-width:7em}#s01 td:nth-child(2){min-width:9em}#s05 td:first-child{min-width:9em}
+.search{border-radius:6px;background:var(--paper);padding:13px 17px;margin:18px 0}.search:not([hidden]){display:flex;align-items:center;gap:10px}.search input{min-width:0;flex:1;border:1px solid #bdced6;font-size:15px;padding:7px 10px;border-radius:5px}output{font-size:14px}
+article{margin:20px 0;padding:15px 0 10px;border-top:1px dashed #c8d7df}article small{color:var(--green)}article h3{margin:5px 0 8px}.api h3{font-family:var(--mono);font-size:18px}.api pre{padding:11px 18px}
+footer{background:#0c2334;color:#cedde6}dialog{padding:0;border:0;max-width:96vw;max-height:95vh;background:none}dialog::backdrop{background:#06111deb}dialog img{display:block;max-width:96vw;max-height:94vh;cursor:zoom-out}
+@media(max-width:930px){
+.layout{display:block;padding-top:23px}aside{position:static;max-height:none;padding:0 0 26px}aside nav{grid-template-columns:repeat(2,minmax(0,1fr))}.hero p{max-width:63%}.hero:before{background:linear-gradient(90deg,#0c2334 34%,#0c2334bb 66%,transparent)}.hero .wrap{padding:38px 0;min-height:310px}}
+@media(max-width:620px){
+:root{font-size:15px;scroll-padding-top:66px}.wrap{width:91%}header .wrap{height:53px}.logo{font-size:19px}.logo i{height:15px}header nav{gap:13px;font-size:12px}
+.hero .wrap{padding:32px 0 39vw}.hero p{max-width:none}.hero img{height:50vw;top:auto;bottom:0;width:100%;object-position:50% 60%}.hero:before{background:linear-gradient(0deg,transparent 20vw,#0c2334 50vw)}h1{margin:7px 0 12px}
+.actions{gap:9px;margin-top:16px}.actions a{font-size:14px;padding:7px 13px}aside a{padding:5px 3px;gap:6px;font-size:13px}.tag{margin-left:6px}.layout{padding-bottom:18px}
+th,td{padding:9px;font-size:14px}#s01 table{min-width:590px}#s04 table,#s05 table,#s07 table,#s08 table{min-width:470px}pre{padding:14px;font-size:14px}
+footer .wrap{height:74px;gap:5px;font-size:12px}h1{letter-spacing:-1px}h2{gap:10px}}
+@page{size:A4;margin:16mm}
+@media print{
+:root{font:10.5pt/1.55 "Microsoft YaHei",sans-serif;color:black}header,footer,aside,.actions,.hero img,.hero:before,dialog,.search{display:none!important}.hero{background:white;color:black}.hero .wrap{padding:0 0 12pt;min-height:0}.hero p,.hero strong,.hero small,h1 em{max-width:none;color:black}
+.wrap,.layout,main{display:block;width:100%;max-width:none;padding:0}h1{font-size:23pt;margin:8pt 0}h2{font-size:16pt}h3{font-size:12pt}h2,h3{break-after:avoid}section,section+section{border:0;padding:12pt 0 4pt}
+figure,pre,tr,article,blockquote{break-inside:avoid}figure img{max-height:95mm;object-fit:contain;border:0}figcaption{text-align:center}.table{overflow:visible}table,th,td{font-size:9pt;color:black}th,td{padding:5pt;border:1px solid #999}pre,pre code,code{color:black;white-space:pre-wrap;overflow-wrap:anywhere;background:white}pre{padding:8pt;border:1px solid #999}article{margin:10pt 0}article[hidden]{display:block}a{color:black}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#home"><i></i>CARLAB<sup>3.1</sup></a><nav><a href="#s11">接口速查</a><button id="print">打印</button><a href="https://github.com/alphanull-cqu/CARLAB">GitHub ↗</a></nav></div><div class="read"></div></header>
+<div class="hero" id="home"><img src="images/port.jpg" alt="嘉陵智港滨江发车直道"><div class="wrap">
+<small>ALPHANULL　 /　 智能汽车实验室</small>
+<h1>CARLAB <em>3.1</em> 使用手册</h1>
+<!--intro-->
+<div class="actions"><a href="#s01">下载与安装 ↓</a><a href="#s03">学生编程</a><a href="#s07">教师建班</a></div>
+</div></div>
+<div class="wrap layout">
+<aside><span class="tag">CONTENTS　/　目录</span><nav aria-label="手册目录"><!--toc--></nav></aside>
+<main><!--body--></main>
+</div>
+<footer><div class="wrap"><span>CARLAB 3.1　 /　 AlphaNull 智能汽车实验室</span><a href="#home">返回顶部 ↑</a></div></footer>
+<dialog aria-label="点击图片或按 Esc 返回"><img alt=""></dialog>
+<script>
+const select = s => document.querySelector(s)
+const sections = [...document.querySelectorAll('main section')]
+const links = [...document.querySelectorAll('aside a')]
+const progress = select('.read')
+function locate(){
+ const current=sections.filter(el=>el.getBoundingClientRect().top<145).at(-1)||sections[0]
+ links.forEach(a=>a.classList.toggle('current',a.hash==='#'+current.id))
+ progress.style.width=Math.max(0,100*window.scrollY/Math.max(1,document.documentElement.scrollHeight-window.innerHeight))+'%'
+}
+addEventListener('scroll',locate,{passive:true})
+addEventListener('resize',locate)
+locate()
+const query=select('#query'), articles=[...document.querySelectorAll('.api article')]
+query.parentElement.hidden=false
+query.oninput=()=>{
+ const terms=query.value.toLowerCase().split(/\s+/)
+ for(const a of articles) a.hidden=!terms.every(t=>a.textContent.toLowerCase().includes(t))
+ select('#matches').textContent=articles.filter(a=>!a.hidden).length+' / '+articles.length
+}
+query.oninput()
+select('#print').onclick=()=>window.print()
+const dialog=select('dialog')
+for(const img of document.querySelectorAll('figure img')){
+ img.tabIndex=0
+ img.title='查看原图'
+ img.onclick=()=>{const view=select('dialog img');view.alt=img.alt;view.src=img.src;dialog.showModal()}
+ img.onkeydown=e=>{if(e.key==='Enter')img.click()}
+}
+dialog.onclick=()=>dialog.close()
+</script>
+</body></html>

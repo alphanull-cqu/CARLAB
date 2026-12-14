@@ -3,14 +3,9 @@ import type { Pose } from './view'
 import { tasks, Layout } from './track'
 import { variants } from './programs'
 import { num, str, button } from './hud'
-export const save = (key: string, x: unknown) => localStorage.setItem('jialing.' + key, JSON.stringify(x))
-export function read<T>(key: string, fallback: T): T {
-  try {
-    return JSON.parse(localStorage.getItem('jialing.' + key) ?? 'null') ?? fallback
-  } catch {
-    return fallback
-  }
-}
+import { read, owner } from './vault'
+export { save, read, storeReport, reports } from './vault'
+import { edition, type Entry, stamp } from './race'
 export function download(name: string, x: unknown, plain = false) {
   const a = document.createElement('a')
   a.download = name
@@ -22,15 +17,21 @@ export function download(name: string, x: unknown, plain = false) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
 }
-export function pickFile(callback: (value: any) => void, onError: (why: string) => void) {
+export function pickFile(
+  callback: (value: any) => void | Promise<void>,
+  onError: (why: string) => void,
+  multiple = false,
+) {
   const input = document.createElement('input')
   input.type = 'file'
   input.accept = '.json'
+  input.multiple = multiple
   input.onchange = async () => {
     try {
-      const f = input.files![0]
-      if (f.size > 48000000) throw Error('文件过大')
-      callback(JSON.parse(await f.text()))
+      for (const f of Array.from(input.files || [])) {
+        if (f.size > 128000000) throw Error('文件过大')
+        await callback(JSON.parse(await f.text()))
+      }
     } catch (e) {
       onError('无法导入 · ' + (e as Error).message)
     }
@@ -60,6 +61,22 @@ export type Tick = {
   variables: Record<string, string>
 }
 export type Report = {
+  playerId?: string
+  verified?: boolean
+  cup?: {
+    laps: number[]
+    sectors: number[]
+    pit: number
+    events: string[]
+    receipt?: { number: number; room: string; ok: boolean; steps: number; message: string }
+  }
+  uid?: string
+  studentNo?: string
+  attempt?: string
+  rules?: string
+  steps?: number
+  splits?: number[]
+  sourceHash?: string
   id: number
   student: string
   course: string
@@ -87,9 +104,13 @@ export function report(
 ): Report {
   return {
     id: Date.now(),
+    playerId: owner(),
+    uid: crypto.randomUUID(),
+    studentNo: read('studentNo', ''),
+    steps: sim.steps,
     student: read('student', '本机学生'),
     course: read('course', '山城巡检'),
-    version: 'JL-2.0 / 120 Hz',
+    version: edition,
     stage: sim.stage,
     variant: sim.variant,
     idCar: sim.id,
@@ -103,29 +124,6 @@ export function report(
     frames,
     layout: sim.stage === 8 ? sim.layout : undefined,
   }
-}
-const db = new Promise<IDBDatabase>((ok, no) => {
-  const req = indexedDB.open('carlab-lab-v2', 1)
-  req.onupgradeneeded = () => req.result.createObjectStore('reports', { keyPath: 'id' })
-  req.onsuccess = () => ok(req.result)
-  req.onerror = () => no(req.error)
-})
-export async function storeReport(r: Report) {
-  const idb = await db
-  return new Promise<void>((ok, no) => {
-    const tx = idb.transaction('reports', 'readwrite')
-    tx.objectStore('reports').put(r)
-    tx.oncomplete = () => ok()
-    tx.onerror = () => no(tx.error)
-  })
-}
-export async function reports() {
-  const idb = await db
-  return new Promise<Report[]>((ok, no) => {
-    const req = idb.transaction('reports').objectStore('reports').getAll()
-    req.onsuccess = () => ok(req.result.reverse())
-    req.onerror = () => no(req.error)
-  })
 }
 export const fmt = (v: number, n = 2) => Number(v).toFixed(n)
 export function metrics(r: Report) {
@@ -152,7 +150,7 @@ export function metrics(r: Report) {
     '</div>'
   )
 }
-export function recordTable(list: Report[]) {
+export function recordTable(list: (Report | Entry)[]) {
   return (
     '<table><thead><tr><th>学生 / 时间</th><th>项目 · 工况</th><th>版本</th><th>分数</th><th>用时</th><th>证据</th></tr></thead><tbody>' +
     list
@@ -160,6 +158,8 @@ export function recordTable(list: Report[]) {
         (r) =>
           '<tr><td>' +
           str(r.student) +
+          '　' +
+          str(r.studentNo || '') +
           '<br><small>' +
           new Date(r.id).toLocaleString('zh-CN') +
           '</small></td><td>' +
@@ -167,7 +167,7 @@ export function recordTable(list: Report[]) {
           ' ' +
           tasks[r.stage] +
           ' <small>' +
-          (r.trial ? '试跑' : '正式') +
+          resultType(r) +
           '</small><br><small>' +
           str(variants[r.stage][r.variant]) +
           '</small></td><td class="mono">' +
@@ -179,23 +179,40 @@ export function recordTable(list: Report[]) {
           '</td><td>' +
           fmt(r.stats.time) +
           ' s</td><td>' +
-          button('detail:' + r.id, '复核') +
+          button('detail:' + r.uid, '复核') +
           ' ' +
-          button('export:' + r.id, '导出') +
+          button('export:' + r.uid, '导出') +
           '</td></tr>',
       )
       .join('') +
     '</tbody></table>'
   )
 }
+const numericList = (v: unknown, max: number) =>
+  Array.isArray(v) && v.length <= max && v.every((n) => Number.isSafeInteger(n) && n >= 0)
+function resultType(r: Report | Entry) {
+  if (r.version !== edition) return '旧版归档'
+  if (r.trial) return '练习'
+  if (!r.success) return '未通过'
+  return r.verified ? '轨迹已校验' : '待复核'
+}
 export function validReport(r: Report) {
   if (
     !r ||
-    r.version !== 'JL-2.0 / 120 Hz' ||
+    !['JL-2.0 / 120 Hz', edition].includes(r.version) ||
+    (r.studentNo !== undefined && typeof r.studentNo !== 'string') ||
+    (r.uid !== undefined && (typeof r.uid !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(r.uid))) ||
+    (r.playerId !== undefined &&
+      (typeof r.playerId !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(r.playerId))) ||
+    (r.attempt !== undefined && (typeof r.attempt !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(r.attempt))) ||
+    (r.steps !== undefined && (!Number.isSafeInteger(r.steps) || r.steps < 0)) ||
+    (r.splits !== undefined && !numericList(r.splits, 12)) ||
+    typeof r.trial !== 'boolean' ||
     !Number.isSafeInteger(r.id) ||
     !Number.isInteger(r.stage) ||
     !tasks[r.stage] ||
-    !(r.stage === 1 ? [0, 1, 2] : [0, 1]).includes(r.variant) ||
+    !Number.isInteger(r.variant) ||
+    !variants[r.stage]?.[r.variant] ||
     typeof r.code !== 'string' ||
     r.code.length > 100000 ||
     typeof r.student !== 'string' ||
@@ -203,11 +220,18 @@ export function validReport(r: Report) {
     typeof r.message !== 'string' ||
     typeof r.version !== 'string' ||
     typeof r.success !== 'boolean' ||
+    !Number.isFinite(r.stats?.time) ||
     !Number.isFinite(r.stats?.score) ||
     hash(r.code) !== r.hash ||
     !Array.isArray(r.ticks) ||
-    r.ticks.length > (r.stage === 0 ? 24500 : 6300) ||
+    r.ticks.length > (r.stage === 0 || r.stage === 9 ? 144000 : 6300) ||
     !r.ticks.length ||
+    (r.cup !== undefined &&
+      (!numericList(r.cup?.laps, 3) ||
+        !numericList(r.cup?.sectors, 12) ||
+        !Number.isInteger(r.cup.pit) ||
+        !Array.isArray(r.cup.events) ||
+        r.cup.events.some((x) => typeof x !== 'string'))) ||
     !Array.isArray(r.frames) ||
     !r.frames.every(
       (f) =>
@@ -233,19 +257,24 @@ export function validReport(r: Report) {
     throw Error('报告格式或代码校验异常')
   return r
 }
-export function csv(list: Report[]) {
+export function csv(list: (Report | Entry)[]) {
   const data = [
     [
       '班级',
-      '学生',
+      '姓名',
+      '学号',
       '项目',
       '工况',
       '模式',
       '时间',
       '程序',
       '结果',
+      '轨迹复核',
       '得分',
       '秒',
+      '计时',
+      '分段累计步数',
+      '挑战编号',
       '偏移 RMS',
       '碰撞',
       '越界',
@@ -258,14 +287,19 @@ export function csv(list: Report[]) {
     ...list.map((r) => [
       r.course,
       r.student,
+      r.studentNo || '',
       tasks[r.stage],
       variants[r.stage][r.variant],
       r.trial ? '试跑' : '正式',
       new Date(r.id).toLocaleString('zh-CN'),
       r.hash,
       r.success ? '通过' : '未通过',
+      resultType(r),
       r.stats.score,
       r.stats.time,
+      r.steps ? stamp(r.steps) : '',
+      r.splits?.join('/') || '',
+      r.attempt || '',
       r.stats.rms,
       r.stats.collisions,
       r.stats.exits,
@@ -276,8 +310,11 @@ export function csv(list: Report[]) {
       r.message,
     ]),
   ]
+  exportCSV('CARLAB-成绩汇总.csv', data)
+}
+export function exportCSV(filename: string, data: (string | number)[][]) {
   download(
-    'CARLAB-班级汇总.csv',
+    filename,
     '\ufeff' +
       data
         .map((row) =>
@@ -286,7 +323,7 @@ export function csv(list: Report[]) {
               (v) =>
                 '"' +
                 String(v)
-                  .replace(/^[=+@-]/, "'$&")
+                  .replace(/^\s*[=+@-]/, "'$&")
                   .replaceAll('"', '""') +
                 '"',
             )

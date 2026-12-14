@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>CARLAB · 嘉陵杯 / 三维直播</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #07121d;
+        color: white;
+        font:
+          600 14px/1.6 'Microsoft YaHei UI',
+          sans-serif;
+      }
+      #scene {
+        width: 100vw;
+        height: 100vh;
+        display: block;
+        cursor: grab;
+      }
+      #scene:active {
+        cursor: grabbing;
+      }
+      header,
+      footer,
+      aside {
+        position: fixed;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header,
+      footer {
+        left: 0;
+        right: 0;
+        padding: 16px 3vw;
+        background: linear-gradient(180deg, #061320de, transparent);
+      }
+      header {
+        top: 0;
+      }
+      footer {
+        bottom: 0;
+        background: linear-gradient(0deg, #061320de, transparent);
+      }
+      strong {
+        font: italic 900 25px Arial;
+      }
+      i {
+        color: #ff823b;
+      }
+      em {
+        color: #5bf7d1;
+        font-style: normal;
+      }
+      button,
+      select {
+        background: #0a1d2dee;
+        padding: 9px 15px;
+        border-radius: 4px;
+        font: inherit;
+        color: white;
+        border: 1px solid #ffffff57;
+        cursor: pointer;
+      }
+      #who {
+        margin-left: auto;
+      }
+      aside {
+        left: 3vw;
+        top: 15vh;
+        background: #061523e8;
+        border-left: 4px solid #ff752d;
+        padding: 14px 18px;
+        min-width: 210px;
+        display: block;
+        pointer-events: none;
+      }
+      h2,
+      h3 {
+        margin: 0 0 6px;
+      }
+      #chrono {
+        font: 700 26px Consolas;
+        letter-spacing: 1px;
+      }
+      #timings {
+        font: 600 14px/1.8 Consolas;
+        white-space: pre-line;
+        margin-top: 8px;
+        color: #d4e2ee;
+      }
+      #state,
+      #event {
+        padding: 9px 16px;
+        background: #091b2be8;
+        border-radius: 3px;
+      }
+      #speed {
+        margin-left: auto;
+        font: italic 900 48px Arial;
+        text-shadow: 0 1px 12px #000;
+      }
+      small {
+        font-size: 14px;
+      }
+      #event {
+        color: #70ffda;
+      }
+      #event:empty {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <header>
+      <strong><i>///</i> CARLAB</strong><span>嘉陵杯　/　三维观赛</span><em id="state">接收赛道信息…</em
+      ><select id="who" aria-label="跟随选手">
+        <option value="0">自动跟随领先车</option></select
+      ><button id="mode">视角　追尾</button><button id="full">全屏</button>
+    </header>
+    <aside id="info" hidden>
+      <h2 id="name"></h2>
+      <div id="chrono"></div>
+      <h3 id="pit"></h3>
+      <div id="timings"></div>
+    </aside>
+    <footer><span id="event"></span><b id="speed"></b><small>km/h</small></footer>
+    <script src="/observer.js"></script>
+  </body>
+</html>

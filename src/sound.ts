@@ -5,12 +5,35 @@ export class AudioBus {
   motor?: GainNode
   volume?: GainNode
   on = true
+  private air?: GainNode
+  private slip?: GainNode
+  private lastImpact = -2
+  private flying = false
   activate() {
     if (!this.on) return
     if (!this.ctx) {
       const a = (this.ctx = new AudioContext()),
         gain = (this.motor = a.createGain()),
         vol = (this.volume = a.createGain())
+      const noise = a.createBuffer(1, a.sampleRate * 3, a.sampleRate)
+      const data = noise.getChannelData(0)
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+      const ambient = (hz: number) => {
+        const source = a.createBufferSource(),
+          filter = a.createBiquadFilter(),
+          out = a.createGain()
+        source.buffer = noise
+        source.loop = true
+        filter.type = 'bandpass'
+        filter.frequency.value = hz
+        filter.Q.value = 0.7
+        out.gain.value = 0
+        source.connect(filter).connect(out).connect(vol)
+        source.start()
+        return out
+      }
+      this.air = ambient(380)
+      this.slip = ambient(2350)
       gain.gain.value = 0
       gain.connect(vol)
       vol.connect(a.destination)
@@ -28,11 +51,37 @@ export class AudioBus {
     }
     this.ctx.resume()
   }
-  update(s: Simulation, active: boolean) {
+  cue(frequency = 770, duration = 0.07, level = 0.035) {
+    if (!this.on || !this.ctx) return
+    const a = this.ctx,
+      t = a.currentTime,
+      o = a.createOscillator(),
+      g = a.createGain()
+    o.frequency.setValueAtTime(frequency, t)
+    o.frequency.exponentialRampToValueAtTime(0.68 * frequency, t + duration)
+    g.gain.setValueAtTime(level, t)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+    o.connect(g).connect(this.volume!)
+    o.start()
+    o.stop(t + duration)
+  }
+  update(s: Simulation, active: boolean, showroom = false) {
     if (!this.ctx) return
     this.volume!.gain.value = this.on ? 1 : 0
     const v = Math.abs(s.p.speed),
       t = this.ctx.currentTime
+    this.air!.gain.setTargetAtTime(showroom ? 0.026 : active ? 0.009 + v * 0.003 : 0, t, 0.25)
+    this.slip!.gain.setTargetAtTime(
+      active && s.p.air === 0 && v > 2
+        ? Math.min(0.09, Math.abs(s.slip) * 0.11 + (s.p.acc < -8 ? 0.03 : 0))
+        : 0,
+      t,
+      0.055,
+    )
+    if (active && ((this.flying && !s.p.air) || (s.lastCrash > 0 && this.lastImpact !== s.lastCrash)))
+      this.cue(108, 0.27, 0.12)
+    this.lastImpact = s.lastCrash
+    this.flying = !!s.p.air
     this.nodes.forEach((o, i) =>
       o.frequency.setTargetAtTime((44 + v * 6.2) * [1, 2.005, 4.02, 9][i], t, 0.064),
     )

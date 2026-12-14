@@ -62,7 +62,7 @@ try {
  [CarLabStatic]::Start($folder,$Port)
 } catch {
  $existing=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3
- if ($existing.Content -match 'CARLAB' -and -not $NoBrowser) { Start-Process -FilePath $url; exit 0 }
+ if ($existing.Content -match 'CARLAB 3\.1' -and -not $NoBrowser) { Start-Process -FilePath $url; exit 0 }
  throw 'Port already in use. Choose a different -Port.'
 }
 Write-Host "CARLAB  $url  |  Keep this window open. Press Ctrl+C to stop."

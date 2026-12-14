@@ -133,7 +133,7 @@ export function mount() {
  <select id="variant" aria-label="任务工况"></select>
  <div id="challengeClock" hidden role="timer" aria-label="键盘驾驶剩余时间" title="进入任务后计时 20 分钟。编辑、暂停、重跑和复位均计时。"><span>剩余</span><b id="countdown">20:00</b></div>
  <span class="space"></span><span id="pyState" class="dot">加载 Python</span>
- ${b('manual', '接口手册') + b('records', '实训报告') + b('map', '任务') + b('exit', '退出')}
+ ${b('versions', '版本') + b('manual', '接口手册') + b('records', '实训报告') + b('map', '任务') + b('exit', '退出')}
  </header>
  <div id="livebar" class="bar"><span id="focusFlag"></span><span class="space"></span>${b('camera', '视角') + b('expand', '放大')}</div>
  <div id="roadbar" class="bar"><span id="roadState"></span><span class="space"></span><b id="speedValue"></b></div>
@@ -150,7 +150,7 @@ export function mount() {
  <div class="bar timeline"><span id="stamp"></span>${b('prev', '‹')}<input id="seek" type="range" min="0" max="0" value="0" aria-label="回查采样帧">${b('next', '›')}<input id="goto" placeholder="#帧 / 秒s" aria-label="输入帧号或时间加s，回车查询" title="输入 35 或 1.75s，回车定位"></div>
  </section>
  <section class="workspace interactive">
- <div class="bar briefhead"><b id="mode"></b><strong id="mission"></strong><span class="space"></span>${b('focusEditor', '专注编辑') + b('brief', '收起任务')}</div>
+ <div class="bar briefhead"><b id="mode"></b><strong id="mission"></strong><span class="space"></span>${'<button data-act="cup" hidden id="cupJoin">加入比赛</button>' + b('focusEditor', '专注编辑') + b('brief', '收起任务')}</div>
  <div id="brief"></div>
  <div class="bar filebar"><strong><em>Py</em> main.py</strong><small id="saved">自动保存</small><span class="space"></span><label title="记录执行行与局部变量。点击行号可切换断点，命中后在控制周期末暂停。"><input type="checkbox" id="traceEnabled" checked> 执行跟踪</label>${b('starter', '插入骨架') + b('importPy', '打开') + b('exportPy', '另存 .py')}</div>
  <div id="editor"></div>
@@ -202,12 +202,14 @@ export function manual() {
 }
 export function setup(i: number, trial: boolean, version: number, doc: string) {
   stage = i
+  show('cupJoin', i === 9)
   source = 'front'
   output = chart = ''
   $('assignment').textContent = num(stage) + '　' + tasks[i]
   variant().innerHTML = variants[i].map((x, j) => `<option value="${j}">${x}</option>`).join('')
   variant().value = String(version)
-  $('mode').textContent = trial ? '独立试跑' : '正式委托'
+  variant().disabled = !trial
+  $('mode').textContent = trial ? '自由练习' : '正式计时'
   $('mission').textContent = tasks[i]
   $('brief').innerHTML =
     `<div>${instructions[i]}</div><div><b>输入</b>${access(i)}</div><div><b>通过</b>${criteria[i]}</div>`
@@ -339,7 +341,7 @@ export function controls(mode: string) {
   el('pause').textContent = paused ? '继续' : '暂停'
   el('step').disabled = running || starting
   el('stop').disabled = !busy
-  variant().disabled = busy
+  variant().disabled = busy || el('mode').textContent === '正式计时'
   el('traceEnabled').disabled = busy
   $('runStatus').textContent =
     (

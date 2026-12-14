@@ -1,11 +1,11 @@
 import './style.css'
 import * as studio from './studio'
 import { pref, getText, setText, log, editor } from './studio'
-import { devices, variants, instructions, skeleton, criteria, reflection } from './programs'
+import { devices, variants, instructions, skeleton, criteria } from './programs'
 import { rad } from './track'
 import { Python, Output, measure, action as commandFrom } from './python'
 import { createView, cameras } from './view'
-import { tasks, names, at, starts, Layout, sample, clamp, cones } from './track'
+import { tasks, names, at, starts, Layout, sample, clamp, cones, roadInfo } from './track'
 import { Simulation, keyboard, idle, spawn, range, dt } from './sim'
 import {
   $,
@@ -26,7 +26,6 @@ import {
   Report,
   Tick,
   report,
-  reports,
   storeReport,
   recordTable,
   metrics,
@@ -38,9 +37,17 @@ import {
   csv,
   fmt,
 } from './report'
+import { SchoolLink } from './school'
 import { Classroom } from './classroom'
 import { AudioBus } from './sound'
 import { explosion } from './gameover'
+import * as vault from './vault'
+import * as home from './lounge'
+import { legs, results, stamp, difference, labels, observe, split, rules, type Entry } from './race'
+import './edition.css'
+import { RaceConnection, lobby, address } from './cup'
+import { PortSim, lapLength, portRoad } from './circuit'
+import * as review from './review'
 
 initHud()
 const world = $<HTMLCanvasElement>('world')
@@ -49,7 +56,35 @@ const sound = new AudioBus()
 studio.mount()
 const variantInput = studio.variant()
 const keys = new Set<string>()
-const vehicleNames = names
+const strip = document.createElement('div')
+const live = document.createElement('div')
+live.id = 'cupStatus'
+live.hidden = true
+$('bench').append(live)
+let cup: RaceConnection | undefined
+function leaveRace() {
+  cup?.close()
+  cup = undefined
+  document.body.classList.remove('racing')
+}
+strip.id = 'raceStrip'
+strip.hidden = true
+$('bench').append(strip)
+let best = results([]),
+  previous: Report | undefined
+let attempt = '',
+  legOne: Report | undefined,
+  splits: number[] = [],
+  ranked = false,
+  finishing = false
+let archiveScope = '',
+  seatBusy = false
+let savedAt = 0,
+  showSince = 0
+let rosterLock: (() => void) | undefined
+let autoClock = true,
+  inPort = false,
+  portLoading = false
 let completed = read<number[]>('progress', []),
   car = read('model', 0)
 let custom = read<Layout>('layout', structuredClone(sample))
@@ -75,12 +110,25 @@ let batch = false,
   showCam = false,
   autoCamera = true,
   rear = false
+const schoolLink = new SchoolLink(() => ({
+  stage,
+  mode:
+    stage < 0
+      ? 'free'
+      : state === 'running'
+        ? 'run'
+        : state === 'paused'
+          ? 'pause'
+          : state === 'done'
+            ? 'done'
+            : 'editor',
+}))
 let previewAt = 0
 
 let ticks: Tick[] = [],
   frames: Report['frames'] = [],
   lastReport: Report | undefined,
-  archive: Report[] = []
+  archive: Entry[] = []
 let lastWall = performance.now(),
   accumulator = 0,
   clock = 0,
@@ -110,12 +158,7 @@ const room = new Classroom(() => {
         )
       : ''
 })
-const unlocked = (i: number) =>
-  i < 0 ||
-  i === 0 ||
-  (i >= 6 && i < 8) ||
-  (i === 8 && completed.length === 6) ||
-  (i > 0 && i < 6 && completed.includes(i - 1))
+const unlocked = (i: number) => i < 8 || completed.length === 6
 const canDrive = (id: number) =>
   id === 0 || (id === 1 && completed.includes(2)) || (id === 2 && completed.length === 6)
 const next = () => [0, 1, 2, 3, 4, 5].find((i) => !completed.includes(i)) ?? 8
@@ -131,9 +174,96 @@ const dispatch = (name: string) =>
   handle(name).catch((e) => {
     console.error(e)
     log(String(e), true)
-    note(String(e))
+    if (home.lounge) home.issue((e as Error).message)
+    else note(String(e))
   })
 
+function recordPosition() {
+  if (!vault.active) return
+  const current = stage < 0 ? sim : parked
+  if (current && !current.p.air) {
+    const { x, y, z, yaw, pitch } = current.p
+    const place = current instanceof PortSim ? 'moored' : 'parked'
+    const last = read<typeof current.p | null>(place, null)
+    if (!last || last.x !== x || last.z !== z || last.yaw !== yaw) save(place, { x, y, z, yaw, pitch })
+  }
+}
+function updateBoards() {
+  view.trophies(best.map((b, i) => (b ? stamp(b.steps) : completed.includes(i) ? '已完成' : '')))
+}
+async function enter(p: vault.Player) {
+  if (seatBusy || vault.active) return
+  seatBusy = true
+  try {
+    if (navigator.locks) {
+      await new Promise<void>((ok, no) => {
+        void navigator.locks
+          .request('carlab-player-' + p.id, { ifAvailable: true }, (lock) => {
+            if (!lock) {
+              no(Error('此档案已在另一个窗口运行，请先关闭该窗口'))
+              return
+            }
+            return new Promise<void>((release) => {
+              rosterLock = release
+              ok()
+            })
+          })
+          .catch(no)
+      })
+    }
+    const current = (await vault.players()).find((a) => a.id === p.id)!
+    await vault.select(current)
+    const records = await vault.entries()
+    schoolLink.init(records)
+    best = results(records)
+    completed = vault.progress([...read<number[]>('progress', []), ...best.flatMap((r, i) => (r ? [i] : []))])
+    save('progress', completed)
+    car = read<number>('model', 0)
+    if (!canDrive(car)) car = 0
+    custom = read('layout', structuredClone(sample))
+    sound.on = read('audio', true)
+    quality = read('quality', 1)
+    view.resolution(quality)
+    showCam = read('hudcam', false)
+    controlledReset()
+    restorePosition(sim, false)
+    home.closeMenu()
+    $('accountBtn').textContent = current.name
+    updateBoards()
+    useSim(sim)
+    changeCam(read<number>('camera', 3), false)
+    order()
+    world.focus()
+    if (completed.length === 6 && read<string>('map', '') === 'port') await travelTo(true)
+    sound.activate()
+    sound.cue(990, 0.22)
+    if (
+      !(await vault.meta('legacy')) &&
+      [...Object.keys(localStorage)].some((x) => x.startsWith('jialing.'))
+    ) {
+      note('发现本机旧存档，可从个人档案中认领。', 5800)
+    }
+  } finally {
+    seatBusy = false
+  }
+}
+function restorePosition(current: Simulation, port: boolean) {
+  const location = read<typeof sim.p | null>(port ? 'moored' : 'parked', null)
+  if (location && [location.x, location.z, location.y, location.yaw, location.pitch].every(Number.isFinite)) {
+    const { x, y, z, yaw, pitch } = location,
+      info = (port ? portRoad : roadInfo)(x, z)
+    if (info.gap > 1.05 && Math.abs(info.y - y) < 0.2) {
+      Object.assign(current.p, { x, y, z, yaw, pitch })
+      current.s = info.s
+    }
+  }
+}
+function controlledReset() {
+  resetControl()
+  sim = new Simulation(-1, 0, car)
+}
+window.addEventListener('vault-error', () => note('存档写入失败，请检查可用空间并导出存档', 6500))
+window.addEventListener('pagehide', recordPosition)
 function warm() {
   if (py || !window.crossOriginIsolated) {
     if (!window.crossOriginIsolated) $('pyState').textContent = '请使用新版启动器'
@@ -185,6 +315,7 @@ function bench(open: boolean) {
 
 function changeCam(i: number, notify = true) {
   view.setCamera(i)
+  if (stage < 0 && notify) save('camera', i)
   if (notify) note('视角　/　' + cameras[i], 1350)
 }
 function fit() {
@@ -194,7 +325,14 @@ function fit() {
 function useSim(s: Simulation) {
   sim = s
   view.layout(s.blocks, s.stage === 8 ? [custom.points[1]] : [])
-  view.model(sim.id, sim.p, sim.lead, 0, !!v && [0, 3, 6, 7, 8].includes(stage))
+  view.model(
+    sim.id,
+    sim.p,
+    sim.lead,
+    0,
+    !!v && [0, 3, 6, 7, 8].includes(stage),
+    stage < 0 ? undefined : sim.time,
+  )
   fit()
   view.shoot(sim.p)
 }
@@ -227,7 +365,7 @@ function cancelChallenge() {
   show('challengeClock', false)
 }
 function beginChallenge() {
-  if (stage !== 0 || deadline) return
+  if (stage !== 0 || deadline || !autoClock) return
   deadline = Date.now() + keyboardLimit
   show('challengeClock', true)
   updateCountdown()
@@ -251,8 +389,8 @@ function timeUp() {
   batch = false
   log('GAME OVER · ' + sim.status, true)
   // A draft without a completed control cycle has no trace to replay.
-  if (ticks.length) {
-    const record = (lastReport = report(sim, program, trial, ticks, frames))
+  if (ticks.length && lastReport?.ticks !== ticks) {
+    const record = (lastReport = report(sim, program, !ranked, ticks, frames))
     storeReport(record).catch(() => note('未能保存本轮报告'))
   }
   dismiss()
@@ -278,9 +416,15 @@ function closeEnding() {
   dismiss()
 }
 function resetTask() {
+  splits = []
+  previous = undefined
+  view.shadowCar(undefined, 0)
+  strip.hidden = true
   beginChallenge()
   resetControl()
-  useSim(new Simulation(stage, v, car, custom))
+  useSim(
+    stage === 9 ? new PortSim(false, trial ? car : 0) : new Simulation(stage, v, trial ? car : 0, custom),
+  )
   ticks = []
   frames = []
   studio.clearTrace(ticks)
@@ -290,26 +434,54 @@ function resetTask() {
 }
 function openTask(i: number, practice = false, version = 0) {
   if (!Number.isInteger(i) || !tasks[i] || !Number.isInteger(version) || !variants[i][version]) return
-  if (i !== 0) cancelChallenge()
-  if (stage < 0) parked = sim
+  if (!vault.active || finishing || !unlocked(i) || portLoading || cup) return
+  if (inPort !== (i === 9)) {
+    void travelTo(i === 9).then(() => openTask(i, practice, version))
+    return
+  }
+  if (home.lounge && inPort) void view.usePort(true)
+  home.closeMenu()
+  const classroomClock = i === 0 && (!practice || read('clock', false))
+  if (i !== 0 || !classroomClock || autoClock !== classroomClock) cancelChallenge()
+  autoClock = classroomClock
+  if (stage < 0) {
+    recordPosition()
+    parked = sim
+  }
   dismiss()
   resetControl()
   stage = i
-  trial = practice || i >= 6
-  v = version
+  save('recent', i)
+  trial = practice || (i >= 6 && i < 9)
+  v = trial ? version : (legs[i]?.[0] ?? 0)
   batch = false
+  legOne = undefined
+  ranked = false
   studio.setup(i, trial, v, read(pref(i), ''))
   bench(true)
   resetTask()
+  if (stage === 9) log('嘉陵智港 · ' + lapLength + ' m × 3 圈。全程由 Python 驾驶，须读取相机及雷达。')
+  else if (!trial)
+    log(
+      '正式计时 · 巡山 01 · ' +
+        legs[i].map((x) => variants[i][x]).join(' ＋ ') +
+        '。暂停、断点或单步后仅记练习。',
+    )
 }
 function quit(goTo?: number) {
   cancelChallenge()
+  view.shadowCar(undefined, 0)
+  strip.hidden = true
+  ranked = false
+  if (home.lounge) home.closeMenu()
   dismiss()
   resetControl()
   batch = false
 
   let s = parked ?? new Simulation(-1, 0, car)
-  if (goTo !== undefined) {
+  if (inPort) {
+    s = parked instanceof PortSim && goTo === undefined ? parked : new PortSim(true, car)
+  } else if (goTo !== undefined) {
     s = new Simulation(-1, 0, car)
     s.p = spawn(goTo, 0, custom)
     s.s = starts[goTo]
@@ -339,6 +511,20 @@ function quit(goTo?: number) {
   }
 }
 function stopTask(message = '已停止 · 指令撤销，车速归零', error = false) {
+  if (busy && !sim.status) {
+    if (ticks.length) {
+      sim.result(false, message)
+      const record = (lastReport = report(sim, program, true, ticks, frames))
+      record.splits = splits.slice()
+      if (sim instanceof PortSim)
+        record.cup = { laps: sim.laps, sectors: sim.sectors, pit: sim.pit, events: sim.events }
+      archiveScope = vault.owner()
+      void storeReport(record).catch(() => note('保存中止记录失败'))
+    } else if (error) review.retain(stage, program)
+  }
+  leaveRace()
+  ranked = false
+  strip.hidden = true
   resetControl()
   batch = false
   status('stopped')
@@ -356,9 +542,9 @@ function terminal(out: Output, frame = -1) {
   stopTask(out.text || '程序已执行完毕 · 指令撤销，车速归零', out.kind === 'error')
   return true
 }
-async function run(single = false) {
-  if (stage < 0 || busy) return
-  const code = getText()
+async function run(single = false, continuation = false, grid?: ReturnType<typeof address>) {
+  if (stage < 0 || busy || finishing || cup) return
+  const code = continuation ? program : getText()
   if (!code.trim()) {
     log('请先编写 main.py，或插入空循环骨架。')
     return
@@ -374,27 +560,60 @@ async function run(single = false) {
   dismiss()
   studio.focusEditor(false)
   if (!$('handbook').hidden) show('handbook', false)
+  if (!continuation) {
+    attempt = crypto.randomUUID()
+    legOne = undefined
+    if (!trial) {
+      v = legs[stage]?.[0] ?? 0
+      variantInput.value = String(v)
+    }
+  }
+  ranked = !trial && !single
   resetTask()
   const id = epoch
   busy = true
   one = single
   program = code
   status('starting')
+  if (grid) {
+    cup = new RaceConnection(grid, (reason) => {
+      if (busy) stopTask(reason, true)
+      else leaveRace()
+    })
+    document.body.classList.add('racing')
+  }
   $('console').textContent = ''
   log('▶ main.py  ·  ' + variants[stage][v] + '  /  20 Hz')
   world.focus()
   try {
-    const out = await py!.start(program, devices[stage], studio.tracing())
+    const previousId = best[stage]?.runs.find((r) => r.variant === v)?.uid
+    if (previousId && sim.id === 0) previous = await vault.getReport(previousId)
+    if (id !== epoch) return
+    const out = await py!.start(program, devices[stage], !cup && studio.tracing())
     if (id !== epoch || terminal(out)) return
     opened = out.opened
+    if (cup) {
+      $('runStatus').textContent = '等候发车'
+      await cup.waitForGrid(code)
+      if (id !== epoch || !cup) return
+      accumulator = 0
+    }
     status('running')
+    if (ranked) sound.cue(1150, 0.18)
     lastWall = performance.now()
     control()
   } catch (e) {
     if (id === epoch) stopTask((e as Error).message, true)
   }
 }
+function unrank() {
+  if (!ranked) return
+  ranked = false
+  log('本次转为练习，轨迹和代码将保留。重新运行可再次正式计时。')
+  note('本次转为练习 · 重跑恢复正式计时')
+}
 function togglePause() {
+  if (cup) return
   if (state === 'paused') {
     keys.clear()
     one = false
@@ -402,6 +621,7 @@ function togglePause() {
     accumulator = 0
     status('running')
   } else if (state === 'running') {
+    unrank()
     keys.clear()
     one = true
     if (!remaining && !pending && !calculating) {
@@ -417,7 +637,14 @@ function expand() {
   world.focus()
 }
 
+function nearOrRecent() {
+  if (inPort) return 9
+  const near = atMission(),
+    last = read('recent', -1)
+  return near >= 0 ? near : tasks[last] && unlocked(last) ? last : next() < 8 ? next() : 0
+}
 function atMission() {
+  if (inPort) return 9
   if (stage >= 0) return stage
   let i = -1,
     best = 16
@@ -437,6 +664,21 @@ function order() {
   $('keys').innerHTML = keyLegend
   const el = $('order')
   el.className = 'glass' + (folded ? ' compact' : '')
+  if (inPort) {
+    el.innerHTML =
+      '<div class="row spread"><h3>嘉陵杯</h3>' +
+      btn('fold', folded ? '＋' : '−', 'flat fold') +
+      '</div><small id="progress">嘉陵智港　 /　 3 × ' +
+      lapLength +
+      ' m</small>' +
+      (folded
+        ? ''
+        : '<p>自选一圈进站，挑战高架弯道、交通跟车与应急制动。</p>' +
+          btn('try:9', '编程试车') +
+          btn('task:9', '三圈计时　E', 'primary') +
+          btn('map', '赛道详情　M'))
+    return
+  }
   el.innerHTML =
     '<div class="row"><b class="num ' +
     'orange' +
@@ -453,9 +695,10 @@ function order() {
         ? '<p>' +
           (near === 0 ? '用 Python 写下第一个键盘程序，完成前进、倒车与转向。' : instructions[near]) +
           '</p>' +
+          (near < 6 ? btn('try:' + near, '自由练习') : '') +
           btn(
             'accept',
-            code('E') + '　' + (near >= 6 ? '独立练习' : completed.includes(near) ? '再次挑战' : '接受委托'),
+            code('E') + '　' + (near >= 6 ? '独立练习' : completed.includes(near) ? '再次挑战' : '正式挑战'),
             'primary',
           )
         : '<p>沿园区道路驶向下一个试验点，或展开地图选择起点。</p>' +
@@ -464,6 +707,7 @@ function order() {
   progress()
 }
 function progress() {
+  if (inPort) return
   const near = atMission()
   if (lastHint !== near) {
     order()
@@ -472,7 +716,7 @@ function progress() {
   const i = near >= 0 ? near : next()
   $('progress').textContent =
     near >= 0
-      ? (near >= 6 ? '操控练习' : '正式委托') + '　/　' + (completed.includes(i) ? '已完成' : '可接取')
+      ? (near >= 6 ? '操控练习' : '正式挑战') + '　/　' + (completed.includes(i) ? '已完成' : '可接取')
       : i === 8
         ? '开放探索'
         : '距起点 ' + Math.round(range(sim.p, spawn(i))) + ' m'
@@ -485,7 +729,14 @@ function control() {
   const cameras = opened.filter((n) => dev.includes(n) && (n === 'front' || n === 'rear'))
   const photos: Record<string, Uint8Array> = {}
   const input = measure(sim, dev, [...keys], focused(), ticks.length, cameras)
-  view.model(sim.id, sim.p, sim.lead, 0, !!v && [0, 3, 6, 7, 8].includes(stage))
+  view.model(
+    sim.id,
+    sim.p,
+    sim.lead,
+    0,
+    !!v && [0, 3, 6, 7, 8].includes(stage),
+    stage < 0 ? undefined : sim.time,
+  )
   for (const name of cameras) photos[name] = view.photograph(name === 'rear')
   const now = performance.now()
   calculating = true
@@ -499,19 +750,7 @@ function control() {
       const reads = out.reads
       opened = out.opened
       command = commandFrom(out)
-      const keyed = input.keys?.some((k) => reads.includes('key:' + k)) ?? false
-      sim.released = !input.keys?.length
-      sim.usedKeys ||= keyed
-      sim.keyedMotion[0] ||= keyed && command.v > 0 && sim.phase === 0
-      sim.keyedMotion[1] ||= keyed && command.v < 0 && sim.phase === 1
-      sim.keyedMotion[2] ||= keyed && command.steer > 0 && sim.phase === 2
-      if (reads.includes('front') && photos.front) {
-        sim.cameraFrames++
-        sim.usedCamera = true
-      }
-      sim.readRadar ||= reads.includes('radar')
-      sim.readUltra ||=
-        stage === 3 ? reads.includes('ultra:right') : reads.some((x) => x.startsWith('ultra:'))
+      observe(sim, input, reads, command)
       pending = { c: { input, photos, images: out.images }, out }
       remaining = 6
     })
@@ -559,30 +798,46 @@ function commit() {
     range: sim.gap,
   }
   ticks.push(t)
+  if (cup && sim instanceof PortSim) cup.step(t, sim)
   c.tick = t
   studio.record(c)
   captureFrame(c)
   if (sim.status) {
-    finish()
+    void finish().catch((e) => {
+      finishing = false
+      note(String(e))
+      status('done')
+    })
     return
   }
   const breakAt = studio.breakpoint()
-  if (breakAt && t.executed.includes(breakAt)) {
+  if (!cup && breakAt && t.executed.includes(breakAt)) {
     one = true
     studio.jump(breakAt)
     log('断点 · 第 ' + breakAt + ' 行已执行，本周期 #' + t.input.frame + ' 结束')
   }
   if (one) {
     one = false
+    unrank()
     status('paused')
     accumulator = 0
     return
   }
   control()
 }
-function finish() {
+async function finish() {
+  finishing = true
   if (stage === 0) cancelChallenge()
-  const record = (lastReport = report(sim, program, trial, ticks, frames))
+  archiveScope = vault.owner()
+  const record = (lastReport = report(sim, program, !ranked, ticks, frames))
+  record.splits = splits.slice()
+  if (ranked) {
+    record.rules = stage === 9 ? 'PORT-01.1' : rules
+    record.attempt = attempt
+  }
+  if (sim instanceof PortSim)
+    record.cup = { laps: sim.laps, sectors: sim.sectors, pit: sim.pit, events: sim.events }
+  view.shadowCar(undefined, 0)
   const worker = py
   if (worker) {
     const runId = epoch + 1
@@ -598,68 +853,207 @@ function finish() {
   }
   resetControl()
   if (document.body.classList.contains('wideview')) expand()
+  state = 'done'
+  $('runStatus').textContent = '正在核验'
+  const old = best[stage]
+  const network = cup
+  if (network) {
+    for (let i = 0; i < 620 && cup && !network.receipt; i++)
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    if (record.cup) record.cup.receipt = network.receipt
+    leaveRace()
+  }
+  let stored = true
+  try {
+    await storeReport(record)
+  } catch {
+    stored = false
+  }
   status('done')
-  storeReport(record).catch(() => note('报告写入失败，请手动导出'))
-  const required = stage === 1 ? [1, 2] : stage === 2 ? [0, 1] : [v]
-  const stamp = 'lab2.passed.' + stage
-  const passed = read<{ code: string; variants: number[] }>(stamp, { code: '', variants: [] })
-  if (passed.code !== program) {
-    passed.code = program
-    passed.variants = []
-  }
-  if (!trial && sim.success && !passed.variants.includes(v)) {
-    passed.variants.push(v)
-    save(stamp, passed)
-  }
-  const missing = required.find((k) => !passed.variants.includes(k))
-  if (!trial && sim.success && missing === undefined && stage < 6 && !completed.includes(stage)) {
-    completed.push(stage)
-    save('progress', completed)
-  }
+  const confirmed = !network || (network.receipt?.ok && network.receipt.steps === sim.steps)
   log(sim.status, !sim.success)
-  sound.tone(sim.success)
+  sound.tone(!!(sim.success && confirmed))
+  if (stored && ranked && sim.success && legs[stage]?.length === 2 && !legOne) {
+    legOne = record
+    v = legs[stage][1]
+    variantInput.value = String(v)
+    finishing = false
+    warm()
+    void run(false, true)
+    return
+  }
   if (batch && stage === 1 && v === 1) {
     v = 2
     variantInput.value = '2'
+    finishing = false
     warm()
     void run()
     return
   }
   batch = false
-  const more = sim.success && !trial && missing !== undefined
-  const hint = more
-    ? '同版待测 · ' + variants[stage][missing!]
-    : sim.success && !trial
-      ? '委托完成 · 返回园区可继续下一项'
-      : ''
+  const total = sim.steps + (legOne?.steps || 0)
+  const valid = stored && ranked && sim.success && stage < 6
+  const fresh = valid && (!old || total < old.steps)
+  let reward = ''
+  if (valid) {
+    const list = await vault.entries()
+    schoolLink.onPass(record.attempt!, list)
+    best = results(list)
+    if (!completed.includes(stage)) {
+      completed.push(stage)
+      save('progress', completed)
+      reward = stage === 2 ? '勘路 02 已解锁' : ''
+      if (completed.length === 6) reward += '　六项完成 · 凌峰 03、自定义场地与嘉陵智港参赛资格已解锁'
+    }
+    updateBoards()
+  }
+  const breakdown = splits
+    .map((end, i) => {
+      const before = previous?.splits?.[i]
+      const time = end - (splits[i - 1] || 0)
+      const delta =
+        before !== undefined ? difference(time - (before - (previous?.splits?.[i - 1] || 0))) : '—'
+      return (
+        '<div class="resultLine"><span>' +
+        labels[stage]?.[i] +
+        '</span><b class="mono">' +
+        stamp(time) +
+        '</b><span class="mono">' +
+        delta +
+        '</span></div>'
+      )
+    })
+    .join('')
+  const delta = valid && old ? difference(total - old.steps) : ''
   modal(
-    num(stage) + '　' + tasks[stage],
-    '<div class="stack"><h2 class="' +
+    num(stage) + '　' + tasks[stage] + '　<small>' + (ranked ? '正式计时' : '自由练习') + '</small>',
+    '<div class="stack"><div class="row spread"><b class="' +
       (sim.success ? 'cyan' : 'orange') +
       '">' +
-      (sim.success ? '本工况通过' : '本次未通过') +
-      '</h2><p>' +
+      (fresh
+        ? '个人新纪录'
+        : sim.success
+          ? confirmed
+            ? '挑战通过'
+            : '本地完赛 · 主机未确认'
+          : '本次未通过') +
+      '</b><small>' +
+      (inPort ? '嘉陵智港' : '山地试验园') +
+      '　 /　 ' +
+      names[sim.id] +
+      '</small></div>' +
+      '<div class="row spread"><div class="resultClock">' +
+      stamp(total) +
+      '</div><b class="mono">' +
+      delta +
+      '</b></div>' +
+      (old ? '<small>此前最佳　' + stamp(old.steps) + '</small>' : '') +
+      (legOne
+        ? '<div class="cyan">' +
+          variants[stage][legOne.variant] +
+          '　' +
+          stamp(legOne.steps!) +
+          '　＋　' +
+          variants[stage][v] +
+          '　' +
+          stamp(sim.steps) +
+          '</div>'
+        : '') +
+      (record.cup
+        ? '<div class="mono">' +
+          record.cup.laps
+            .map((n, j) => 'L' + (j + 1) + ' ' + stamp(n - (record.cup!.laps[j - 1] || 0)))
+            .join(' · ') +
+          '<br>进站　' +
+          ['尚未完成', '已驶入', '已停稳', '已出站'][record.cup.pit] +
+          '</div>'
+        : '') +
+      '<p>' +
       str(sim.status) +
       '</p>' +
-      metrics(record) +
-      '<strong>' +
-      hint +
-      '</strong><p>' +
-      reflection[stage] +
-      '</p><div class="row wrap">' +
-      btn('detail:' + record.id, '复核') +
-      btn('close', '查看帧') +
-      btn('retry', '重新运行') +
-      (more ? btn('change:' + missing, '下一工况', 'primary') : '') +
-      btn('exit', '返回园区') +
+      (network
+        ? '<b class="cyan">主机　/　' + str(network.receipt?.message || '未收到复核回执，需教师核对') + '</b>'
+        : '') +
+      (reward ? '<strong class="orange">' + reward + '</strong>' : '') +
+      (!stored ? '<strong class="orange">本地写入失败，未计榜。请先导出报告。</strong>' : '') +
+      (breakdown
+        ? '<div><small>' + variants[stage][v] + '　/　分段耗时与此前最佳差值</small>' + breakdown + '</div>'
+        : '') +
+      (valid ? schoolLink.result(record.attempt!, stage) : '') +
+      '<div class="row wrap">' +
+      btn('retry', '再次挑战', 'primary') +
+      btn('detail:' + record.uid, '复盘') +
+      (stored && old?.runs.some((x) => x.variant === v)
+        ? btn('compare:' + old.runs.find((x) => x.variant === v)?.uid + ',' + record.uid, '对比最佳')
+        : '') +
+      btn('versions', '版本') +
+      (stage < 6 ? btn('board:' + stage, '本机榜') : btn('map', '地图')) +
+      btn('exit', inPort ? '智港试驾' : '返回园区') +
       '</div></div>',
     true,
   )
+  if (valid) schoolLink.paint()
+  finishing = false
   warm()
 }
-
+async function travelTo(port: boolean) {
+  if (portLoading || (port && completed.length !== 6)) return
+  if (home.lounge) home.closeMenu()
+  if (stage >= 0) quit()
+  recordPosition()
+  keys.clear()
+  portLoading = true
+  try {
+    await view.usePort(port)
+    inPort = port
+    $('brand').querySelector('span')!.textContent = port ? '嘉陵智港' : '山地试验园'
+    save('map', port ? 'port' : 'park')
+    const current = port ? new PortSim(true, car) : new Simulation(-1, 0, car)
+    restorePosition(current, port)
+    dismiss()
+    useSim(current)
+    order()
+    autoCamera = false
+    changeCam(port ? 0 : 3, false)
+    note(port ? '嘉陵智港　/　自由试驾' : '山地试验园　/　橙门车库')
+  } finally {
+    portLoading = false
+  }
+}
+function portMap() {
+  modal(
+    '嘉陵智港　<small>JIALING CUP　 /　 ' + lapLength + ' m × 3</small>',
+    '<div class="cols"><canvas class="maparea" id="portMap" width="750" height="750"></canvas><div class="stack">' +
+      '<h3 class="cyan">嘉陵杯智能驾驶编程竞赛</h3><p>全程仅 Python 控制。按顺序通过三座分段门再越线，累计三圈。碰撞、越界或逆向穿门结束挑战。</p>' +
+      '<div class="card"><strong>每场至少进站一次</strong><p>自选一圈进入起点后右侧 PIT 通道，在青色 P01 框内沿车道方向停稳 2 秒，从隔离带末端驶回主路。进站时间计入成绩。</p></div>' +
+      '<p>首圈熟悉高架与施工路段。第二圈施工布局镜像，过 S2 后跟随交通车，5–27 米车距保持至少一半时间。末圈 S3 附近遇前车制动，主动刹停并保留 1–8 米余距，停稳后继续。</p>' +
+      '<div class="row wrap">' +
+      btn('task:9', '三圈计时', 'primary') +
+      btn('try:9', '编程试车') +
+      btn('travel:0', '回发车位') +
+      '</div><div class="row wrap">' +
+      btn('mountain', '山地试验园') +
+      btn('records', '竞赛记录') +
+      btn('cars', '车库') +
+      '</div></div></div>',
+  )
+  drawRoute(
+    ctx('portMap'),
+    sim.p,
+    sim.p.yaw,
+    true,
+    ticks.map((x) => x.vehicle),
+    -1,
+    true,
+  )
+}
 function map() {
+  if (inPort) {
+    portMap()
+    return
+  }
   const rows = tasks
+    .slice(0, 9)
     .map((t, i) => {
       const enabled = unlocked(i),
         practice = i >= 6
@@ -673,27 +1067,42 @@ function map() {
         '</b>' +
         t +
         '<small>' +
-        (completed.includes(i) ? '已完成' : !enabled ? '未解锁' : practice ? '练习' : '可接取') +
+        (best[i]
+          ? '最佳　' + stamp(best[i]!.steps)
+          : completed.includes(i)
+            ? '已完成'
+            : !enabled
+              ? '六项通关解锁'
+              : practice
+                ? '扩展'
+                : i === 1 || i === 2
+                  ? '双工况'
+                  : '标准') +
         '</small></div>' +
         (i === 8
           ? enabled
             ? btn('builder', '编辑挑战')
             : ''
-          : btn('travel:' + i, '前往', 'flat') + btn('try:' + i, '试跑')) +
-        (enabled ? btn('task:' + i, practice ? '开始' : '接取', 'primary') : '') +
+          : btn('travel:' + i, '前往', 'flat') + (practice ? '' : btn('try:' + i, '练习'))) +
+        (enabled ? btn('task:' + i, practice ? '练习' : '计时', practice ? '' : 'primary') : '') +
         '</div>'
       )
     })
     .join('')
   modal(
-    '嘉陵折岸　<small>园区地图　/　委托 ' + completed.length + ' · 6</small>',
+    '山地试验园　<small>园区地图　/　挑战 ' + completed.length + ' · 6</small>',
     '<div class="cols"><div class="stack"><canvas class="maparea" id="fullmap" width="850" height="850"></canvas><div class="row spread"><small>点击编号可前往起点　·　橙色为下一项委托</small>' +
       btn('cars', '车库 · ' + names[car]) +
+      btn('board:-1', '计时榜', 'live') +
+      (completed.length === 6
+        ? btn('port', '嘉陵智港', 'primary')
+        : '<small>智港　' + completed.length + '/6</small>') +
       '</div></div><div class="stack"><div class="tasklist">' +
       rows +
-      '</div><small>试跑不改变正式进度，每项任务独立保存自己的 Python 程序。</small><div class="row">' +
+      '</div><small>正式挑战统一驾驶巡山 01。练习保留草稿，成绩不计榜。</small><div class="row">' +
       btn('free', '自由驾驶', 'live') +
-      btn('classroom', '教学与作业') +
+      btn('campus', '我的班级', 'live') +
+      btn('classroom', '文件作业') +
       btn('records', '实训报告') +
       '</div></div></div>',
   )
@@ -719,30 +1128,6 @@ function map() {
       }
   }
 }
-function garage() {
-  modal(
-    '试验车库',
-    '<div class="stack">' +
-      vehicleNames
-        .map(
-          (name, i) =>
-            '<div class="card row spread"><div><h3 class="' +
-            (i === car ? 'orange' : '') +
-            '">' +
-            name +
-            '</h3><small>' +
-            ['基础型　/　最高 75.6 km/h', '宽胎护板　/　最高 68.4 km/h', '低重心　/　最高 97.2 km/h'][i] +
-            '</small></div>' +
-            (canDrive(i)
-              ? btn('drive:' + i, i === car ? '正在使用' : '换车', 'primary')
-              : '<small>' + (i === 1 ? '通过施工绕行' : '完成六项委托') + '</small>') +
-            '</div>',
-        )
-        .join('') +
-      '<small>切换车辆将回到园区驾驶，当前正式代码会自动保存。</small></div>',
-    true,
-  )
-}
 function settings() {
   modal(
     '驾驶设置',
@@ -754,6 +1139,10 @@ function settings() {
       btn('sound', sound.on ? '开启' : '关闭') +
       '</div><div class="row spread"><label>常驻相机预览</label>' +
       btn('hudcam', showCam ? '开启' : '关闭') +
+      '</div><div class="row spread"><label>个人最佳影子车</label>' +
+      btn('ghost', read('ghost', true) ? '开启' : '关闭') +
+      '</div><div class="row spread"><label>键盘自由练习也启用课堂限时</label>' +
+      btn('clock', read('clock', false) ? '开启' : '关闭') +
       '</div><div class="row wrap">' +
       cameras.map((c, i) => btn('cam:' + i, c, i === view.mode ? 'live' : '')).join('') +
       '</div><div class="row">' +
@@ -773,7 +1162,7 @@ function settings() {
 function guide() {
   modal(
     '实训指南',
-    '<div class="stack"><p>按 M 选择任务，按 P 进入编程工作台。试跑可以直接练习各项委托，正式委托按序解锁。</p><p>在 main.py 编写完整程序。可插入空循环，查看接口手册或先观察静止采样。运行后点击场景采集按键。自由驾驶的快捷键在实训中全部断开。</p><p>暂停后可单步推进一个 50 ms 控制周期。拖动时间轴查看输入、指令和响应，停止后编辑重跑。</p><div class="row">' +
+    '<div class="stack"><p>按 M 选择任务，按 P 进入编程工作台。六项基础挑战均可直接练习或计时。按 L 查看计时榜，按 G 进入车库。</p><p>在 main.py 编写完整程序。可插入空循环，查看接口手册或先观察静止采样。运行后点击场景采集按键。自由驾驶的快捷键在实训中全部断开。</p><p>暂停后可单步推进一个 50 ms 控制周期。拖动时间轴查看输入、指令和响应，停止后编辑重跑。</p><div class="row">' +
       btn('map', '选择任务') +
       btn('code', '进入工作台', 'primary') +
       '</div></div>',
@@ -781,13 +1170,17 @@ function guide() {
   )
 }
 async function records() {
-  archive = await reports()
+  archiveScope = vault.owner()
+  archive = await vault.entries()
   modal(
     '实训报告　<small>' + archive.length + ' 份本地记录</small>',
     '<div class="stack"><div class="row wrap">' +
-      btn('classroom', '班级作业') +
+      btn('campus', '我的班级', 'live') +
+      btn('classroom', '文件作业') +
       btn('importReport', '导入报告') +
-      btn('csv', '导出汇总') +
+      btn('csv', '个人汇总') +
+      btn('versions', '程序版本') +
+      btn('board:-1', '计时榜') +
       btn('batch', '本机草稿 · 左右复测', 'primary') +
       '</div>' +
       (archive.length
@@ -818,6 +1211,13 @@ function detail(r: Report) {
       str(r.version) +
       '</small></div>' +
       metrics(r) +
+      (r.cup
+        ? '<details><summary>比赛事件 · ' +
+          r.cup.laps.length +
+          ' 圈</summary><p>' +
+          r.cup.events.map(str).join('<br>') +
+          '</p></details>'
+        : '') +
       '<div class="cols"><div><canvas id="trail" width="700" height="700" class="maparea"></canvas><input id="scrub" type="range" min="0" max="' +
       Math.max(0, r.ticks.length - 1) +
       '" value="0"><div class="row spread">' +
@@ -828,9 +1228,19 @@ function detail(r: Report) {
       str(r.code) +
       '</pre></details><div class="row">' +
       btn('records', '全部记录') +
-      btn('export:' + r.id, '导出 JSON', 'primary') +
-      btn('reuse:' + r.id, '载入试跑') +
-      (room.online.some((l) => l.student) ? btn('submit:' + r.id, '提交教师', 'live') : '') +
+      btn('export:' + r.uid, '导出 JSON', 'primary') +
+      (archiveScope === vault.teacher() ? btn('grades', '返回本班') : btn('reuse:' + r.uid, '载入试跑')) +
+      (archiveScope === vault.owner() &&
+      r.verified &&
+      r.attempt &&
+      r.stage < 6 &&
+      r.student === vault.active?.name &&
+      r.studentNo === vault.active?.no
+        ? btn('campusSend:' + r.attempt, '提交到班级', 'live')
+        : '') +
+      (archiveScope === vault.owner() && room.online.some((l) => l.student)
+        ? btn('submit:' + r.uid, '提交教师', 'live')
+        : '') +
       '</div></div></div></div>',
   )
   const scrub = $<HTMLInputElement>('scrub')
@@ -859,6 +1269,8 @@ function detail(r: Report) {
       t.vehicle.yaw,
       true,
       r.ticks.slice(0, j + 1).map((q) => q.vehicle),
+      -1,
+      r.stage === 9,
     )
     $('moment').textContent = fmt(t.t) + ' / ' + fmt(r.stats.time) + ' s'
 
@@ -898,14 +1310,16 @@ ${JSON.stringify(t.input, (_k, v) => (typeof v === 'number' ? +v.toFixed(4) : v)
 }
 function classroom() {
   modal(
-    '班级与作业',
-    '<div class="stack"><p>教师选择工况并导出作业单。学生导入后运行自己的程序，将报告 JSON 交给教师。教师导入多份报告后可复核关键帧、导出成绩汇总。</p><label>班级 / 课程</label><input id="course" type="text" maxlength="48" value="' +
+    '文件作业与课堂直连',
+    '<div class="stack">' +
+      btn('campus', '局域网班级 · 提交成绩', 'live') +
+      '<p>教师选择工况并导出作业单。学生导入后运行自己的程序，将报告 JSON 交给教师。教师导入多份报告后可复核关键帧、导出成绩汇总。</p><label>班级 / 课程</label><input id="course" type="text" maxlength="48" value="' +
       str(read('course', '山城巡检')) +
-      '"><label>学生姓名或编号</label><input id="student" type="text" maxlength="36" value="' +
-      str(read('student', '本机学生')) +
-      '"><div class="row">' +
+      '"><label>当前玩家与学号</label><input id="student" type="text" maxlength="36" value="' +
+      str(vault.active!.name + '　' + vault.active!.no) +
+      '" readonly><div class="row">' +
       btn('connect', '课堂直连', 'live') +
-      btn('profile', '保存身份') +
+      btn('profile', '保存班级') +
       btn('importWork', '导入作业') +
       btn('importReport', '导入报告') +
       '</div><label>教师指定工况</label><select id="assigned">' +
@@ -921,8 +1335,9 @@ function classroom() {
       btn('assign', '导出作业单', 'primary') +
       btn('broadcast', '在线发布') +
       btn('grades', '班级成绩') +
-      btn('csv', '导出汇总') +
-      '</div><div id="classMsg" class="cyan"></div></div>',
+      btn('classCSV', '教师汇总') +
+      btn('school:-1', '班级计时榜') +
+      '</div><p>嘉陵杯　/　教师机启动「启动教师主机.cmd」后，<a href="http://127.0.0.1:5194" target="_blank" rel="noopener" class="cyan">打开本机观赛台 ↗</a>。学生在智港工作台加入。</p><div id="classMsg" class="cyan"></div></div>',
     true,
   )
 }
@@ -942,7 +1357,7 @@ function network() {
   room.update()
 }
 function profile() {
-  save('student', $<HTMLInputElement>('student').value.slice(0, 36) || '本机学生')
+  if (!$('course')) return
   save('course', $<HTMLInputElement>('course').value.slice(0, 48) || '山城巡检')
   $('classMsg').textContent = '已保存在本机'
 }
@@ -1024,9 +1439,128 @@ function validLayout(a: Layout) {
     if (range(a.points[i - 1], a.points[i]) < 5) throw Error('相邻检查点至少间隔 5 m')
   return a
 }
+async function restoreCode(i: number, code: string, variant: number) {
+  if (!unlocked(i)) {
+    note('六项挑战通过后可继续')
+    return
+  }
+  if (inPort !== (i === 9)) await travelTo(i === 9)
+  const prior = read(pref(i), '')
+  if (prior !== code) review.retain(i, prior)
+  openTask(i, true, variant)
+  setText(code)
+  log('已从历史版本恢复。原草稿保存在「版本」中。')
+}
 async function handle(name: string) {
   const [action, key] = name.split(':'),
     i = Number(key)
+  if (finishing) return
+  if (portLoading) return
+  if (cup && !['stop', 'camera', 'expand', 'tab', 'clear', 'freeze', 'snapshot'].includes(action)) {
+    note('比赛已锁定，停止将退出本场。')
+    return
+  }
+  if (action === 'cup' && stage === 9) {
+    if (busy) {
+      note('请先停止本地试车')
+      return
+    }
+    if (!getText().trim()) {
+      note('请先编写完整的嘉陵杯程序')
+      return
+    }
+    lobby()
+    return
+  }
+  if (action === 'join' && stage === 9 && !busy) {
+    const info = address()
+    if (trial) openTask(9, false)
+    await run(false, false, info)
+    return
+  }
+  if (home.lounge && inPort && ['map', 'travel', 'free'].includes(action)) {
+    await view.usePort(true)
+    home.closeMenu()
+    useSim(sim)
+  }
+  if (action === 'port' || action === 'mountain') {
+    await travelTo(action === 'port')
+    return
+  }
+  if (action === 'ambient') {
+    sound.on = !sound.on
+    sound.activate()
+    $('lounge').querySelector('button')!.textContent = sound.on ? '◖　环境音开启' : '×　已静音'
+    return
+  }
+  if (
+    [
+      'pick',
+      'restore',
+      'create',
+      'new',
+      'list',
+      'continue',
+      'backup',
+      'removeLocal',
+      'removeNow',
+      'rename',
+      'migrate',
+      'showcar',
+    ].includes(action)
+  ) {
+    await home.menuAction(action, i, validLayout, enter)
+    if (action === 'rename') schoolLink.init(await vault.entries())
+    return
+  }
+  if (!vault.active) return
+  if (action.startsWith('campus')) {
+    if (state === 'running') togglePause()
+    await schoolLink.handle(action, key)
+    return
+  }
+  if (action === 'switch') {
+    recordPosition()
+    resetControl()
+    cancelChallenge()
+    py?.close()
+    py = undefined
+    room.close()
+    await vault.entries()
+    rosterLock?.()
+    location.reload()
+    return
+  }
+  if (action === 'backdrive') {
+    if (inPort) await view.usePort(true)
+    home.closeMenu()
+    dismiss()
+    useSim(sim)
+    order()
+    return
+  }
+  if (action === 'account' || action === 'cars') {
+    if (stage >= 0) quit()
+    recordPosition()
+    keys.clear()
+    dismiss()
+    showSince = clock
+    view.shadowCar(undefined, 0)
+    view.layout([])
+    if (inPort) await view.usePort(false)
+    home.render(action === 'account' ? 'manage' : 'garage', car)
+    return
+  }
+  if (action === 'board' || action === 'school') {
+    if (action === 'school') profile()
+    await home.leaderboard(i, action === 'school')
+    return
+  }
+  if (action === 'ghost' || action === 'clock') {
+    save(action, !read(action, action === 'ghost'))
+    settings()
+    return
+  }
 
   if (ending) {
     if (action === 'newRound') {
@@ -1045,10 +1579,20 @@ async function handle(name: string) {
     return
   }
   if (stage >= 0) {
-    if (['map', 'records', 'help'].includes(action) && state === 'running') togglePause()
+    if (['map', 'records', 'help', 'versions'].includes(action) && state === 'running') togglePause()
     studio.studioAction(action, i)
   }
-  if (action === 'code') openTask(next() < 8 ? next() : 0)
+  if (action === 'versions' || action === 'history') {
+    archiveScope = vault.owner()
+    await review.versions(action === 'versions' ? stage : i, restoreCode)
+    return
+  }
+  if (action === 'compare') {
+    const [a, b] = key.split(',')
+    await review.compare(a, b)
+    return
+  }
+  if (action === 'code') openTask(nearOrRecent(), true)
   if (action === 'expand') expand()
   if (action === 'starter') {
     if (!getText().trim()) setText(skeleton)
@@ -1096,6 +1640,7 @@ async function handle(name: string) {
   }
   if (action === 'stop') stopTask()
   if (action === 'batch') {
+    if (inPort) await travelTo(false)
     openTask(1, true, 1)
     if (!getText().trim()) {
       log('先编写车道保持程序，再从报告页启动两次复测。')
@@ -1106,8 +1651,10 @@ async function handle(name: string) {
   }
 
   if (action === 'map') map()
-  if (action === 'cars') garage()
+
   if (action === 'drive' && canDrive(i)) {
+    if (inPort) await view.usePort(true)
+    home.closeMenu()
     car = i
     save('model', car)
     quit()
@@ -1117,8 +1664,15 @@ async function handle(name: string) {
   if (action === 'settings') settings()
   if (action === 'classroom') classroom()
   if (action === 'help') guide()
+  if (action === 'free' && stage < 0) {
+    dismiss()
+    return
+  }
   if (action === 'free' || action === 'exit') quit()
-  if (action === 'travel') quit(i)
+  if (action === 'travel') {
+    quit(i)
+    if (inPort) changeCam(0, false)
+  }
   if (action === 'task') openTask(i)
   if (action === 'try') openTask(i, true)
   if (action === 'accept') {
@@ -1153,6 +1707,7 @@ async function handle(name: string) {
   }
   if (action === 'hudcam') {
     showCam = !showCam
+    save('hudcam', showCam)
     settings()
   }
   if (action === 'fullscreen') {
@@ -1167,26 +1722,35 @@ async function handle(name: string) {
   if (action === 'records') await records()
   if (action === 'grades') {
     profile()
-    archive = (await reports()).filter((r) => r.course === read('course', '山城巡检'))
+    archiveScope = vault.teacher()
+    archive = (await vault.entries(archiveScope)).filter((r) => r.course === read('course', '山城巡检'))
     modal(
       '班级成绩　/　' + str(read('course', '山城巡检')),
       '<div class="stack"><div class="row">' +
-        btn('classroom', '班级作业') +
+        btn('classroom', '文件作业') +
         btn('classCSV', '导出本班成绩', 'primary') +
+        btn('importReport', '接收报告') +
+        btn('school:-1', '计时榜') +
         '</div>' +
         recordTable(archive) +
         '</div>',
     )
   }
-  if (action === 'classCSV') csv(archive)
+  if (action === 'classCSV') {
+    profile()
+    csv((await vault.entries(vault.teacher())).filter((r) => r.course === read('course', '山城巡检')))
+  }
   if (['detail', 'export', 'reuse'].includes(action)) {
-    const r = lastReport?.id === i ? lastReport : archive.find((e) => e.id === i)!
+    const r =
+      archiveScope !== vault.teacher() && lastReport?.uid === key
+        ? lastReport
+        : await vault.getReport(key, archiveScope || vault.owner())
     if (!r) return
     if (action === 'detail') detail(r)
     if (action === 'export') download('CARLAB-' + num(r.stage) + '-' + r.hash + '-' + r.id + '.json', r)
     if (action === 'reuse') {
-      openTask(r.stage, true, r.variant)
-      setText(r.code)
+      if (archiveScope === vault.teacher()) throw Error('教师收件仅供复核')
+      await restoreCode(r.stage, r.code, r.variant)
       log('已载入报告程序，请检查后手动运行')
     }
   }
@@ -1204,7 +1768,7 @@ async function handle(name: string) {
   }
   if (action === 'pair') {
     try {
-      await room.pair($<HTMLTextAreaElement>('pairIn').value, read('student', '本机学生'))
+      await room.pair($<HTMLTextAreaElement>('pairIn').value, vault.active.name, vault.active.no)
     } catch {
       room.say('配对失败，请检查两端的邀请和应答码是否对应')
     }
@@ -1230,7 +1794,7 @@ async function handle(name: string) {
     room.broadcast({ stage, variant, course: read('course', '山城巡检') })
   }
   if (action === 'submit') {
-    const r = lastReport?.id === i ? lastReport : archive.find((r) => r.id === i)
+    const r = lastReport?.uid === key ? lastReport : await vault.getReport(key)
     if (r) {
       try {
         room.submit(r)
@@ -1245,7 +1809,7 @@ async function handle(name: string) {
     const [stage, variant] = $<HTMLSelectElement>('assigned').value.split(',').map(Number)
     download('作业-' + tasks[stage] + '.json', {
       course: read('course', '山城巡检'),
-      version: 'JL-2.0',
+      version: 'JL-3.0',
       stage,
       variant,
       brief: instructions[stage],
@@ -1261,7 +1825,7 @@ async function handle(name: string) {
     profile()
     pickFile((val) => {
       if (
-        val.version !== 'JL-2.0' ||
+        !['JL-2.0', 'JL-3.0'].includes(val.version) ||
         !Number.isInteger(val.stage) ||
         !tasks[val.stage] ||
         !(val.stage === 1 ? [0, 1, 2] : [0, 1]).includes(val.variant) ||
@@ -1273,14 +1837,19 @@ async function handle(name: string) {
       log('请完成试跑并导出实训报告')
     }, bad)
   }
-  if (action === 'csv') csv(await reports())
+  if (action === 'csv') csv(await vault.entries())
   if (action === 'importReport')
-    pickFile((val) => {
-      const r = validReport(val)
-      storeReport(r)
-        .then(records)
-        .catch((e) => bad(String(e)))
-    }, bad)
+    pickFile(
+      async (val) => {
+        const r = validReport(val)
+        dismiss()
+        await storeReport(r, vault.teacher())
+        if (r.course !== read('course', '山城巡检')) save('course', r.course.slice(0, 48))
+        await handle('grades')
+      },
+      bad,
+      true,
+    )
   if (action === 'builder') {
     history = []
     brush = '1'
@@ -1333,6 +1902,7 @@ document.addEventListener('click', (e) => {
   const el = (e.target as HTMLElement).closest<HTMLElement>('[data-act]')
   if (el) {
     sound.activate()
+    sound.cue(650, 0.05, 0.009)
     dispatch(el.dataset.act!)
   }
 })
@@ -1341,11 +1911,22 @@ const keyName = (e: KeyboardEvent) =>
   e.key.toLowerCase()
 
 window.addEventListener('keydown', (e) => {
+  if (finishing) return
   if (isModal()) {
     if (e.key === 'Escape' && !ending) dismiss()
     return
   }
+  if (home.lounge) {
+    if (e.key === 'Enter' && !e.repeat && document.activeElement?.tagName !== 'BUTTON') {
+      if (home.lounge === 'new') dispatch('create')
+      if (home.lounge === 'return') dispatch('continue')
+      if (home.lounge === 'manage') dispatch('rename')
+    }
+    if (e.key === 'Escape' && vault.active) dispatch('backdrive')
+    return
+  }
   if (stage >= 0) {
+    if (cup) return
     if (e.key === 'Escape') {
       if (document.body.classList.contains('coding')) studio.focusEditor(false)
       else if (!$('handbook').hidden) show('handbook', false)
@@ -1396,6 +1977,9 @@ window.addEventListener('keydown', (e) => {
     case 'escape':
       dispatch(state === 'running' ? 'pause' : 'settings')
       break
+    case 'l':
+      dispatch('board:-1')
+      break
     case 'p':
       dispatch('code')
       break
@@ -1414,11 +1998,12 @@ window.addEventListener('keydown', (e) => {
     case 'r':
       if (stage < 0) {
         quit(0)
-        note('车辆已回到车库')
+        note(inPort ? '车辆已回到发车位' : '车辆已回到车库')
       } else dispatch('retry')
       break
     case 'f':
       showCam = !showCam
+      save('hudcam', showCam)
       break
     case 'b':
       rear = !rear
@@ -1479,8 +2064,15 @@ function stepGame(delta: number) {
     return
   }
   while (remaining > 0 && (accumulator >= dt || one)) {
-    const phase = sim.phase
+    const phase = sim.phase,
+      blocks = sim.blocks
     sim.step(command)
+    if (blocks !== sim.blocks) view.layout(sim.blocks)
+    if (stage < 6) {
+      const n = splits.length
+      split(sim, splits)
+      if (n < splits.length && !sim.status) sound.cue(870)
+    }
     if (stage === 8 && phase !== sim.phase && !sim.status)
       view.layout(sim.blocks, [custom.points[sim.phase + 1]])
     accumulator -= dt
@@ -1498,6 +2090,39 @@ function freeCam() {
   $('reading').textContent = '224 × 126　/　B 切换视角'
 }
 function roadHud() {
+  strip.hidden = (stage >= 6 && stage !== 9) || state === 'done' || state === 'ready' || state === 'stopped'
+  if (!strip.hidden) {
+    const n = splits.length - 1,
+      diff = previous?.splits?.[n]
+    if (sim instanceof PortSim) {
+      const start = sim.laps.at(-1) ?? 0
+      strip.innerHTML =
+        '<b>L' +
+        sim.lap +
+        ' / 3</b><span>' +
+        stamp(sim.steps - start) +
+        '</span><span>分段 ' +
+        ((sim.sectors.length % 4) + 1) +
+        ' / 4</span><b class="cyan">' +
+        ['待进站', '入站 ' + fmt(sim.pitHold / 120, 1) + ' s', '待出库', '已出站'][sim.pit] +
+        '</b>'
+    } else
+      strip.innerHTML =
+        '<span>' +
+        (ranked ? '正式' : '练习') +
+        '　' +
+        stamp(sim.steps + (legOne?.steps || 0)) +
+        '</span>' +
+        (n >= 0
+          ? '<b>' +
+            labels[stage][n] +
+            ' ' +
+            (diff === undefined ? stamp(splits[n]) : difference(splits[n] - diff)) +
+            '</b>'
+          : previous
+            ? '<small>最佳　' + stamp(previous.steps!) + '</small>'
+            : '')
+  }
   const active = devices[stage].includes('keys')
   $('focusFlag').textContent = active ? (focused() ? '●  按键采集中' : '点击场景采集按键') : '●  仅程序控制'
   $('speedValue').textContent = fmt(sim.p.speed, 1) + ' m/s'
@@ -1526,6 +2151,18 @@ function frame(now: number) {
   const elapsed = clamp((now - lastWall) * 0.001, 0, 0.08)
   lastWall = now
   clock += elapsed
+  if (home.lounge || !vault.active) {
+    if (!document.hidden) {
+      view.showcase(clock - showSince, home.model, home.lounge === 'garage')
+      sound.update(sim, false, true)
+    }
+    requestAnimationFrame(frame)
+    return
+  }
+  if (clock > savedAt + 3 && stage < 0) {
+    savedAt = clock
+    recordPosition()
+  }
   if (deadline) updateCountdown()
   if (ending) {
     view.model(sim.id, sim.p, null, elapsed, !!v)
@@ -1537,7 +2174,10 @@ function frame(now: number) {
   const active = (state === 'free' || state === 'running') && !isModal() && !document.hidden
   if (active || (one && state === 'running')) stepGame(elapsed)
   const dusk = !!v && [0, 3, 6, 7, 8].includes(stage)
-  view.model(sim.id, sim.p, sim.lead, elapsed, dusk)
+  view.model(sim.id, sim.p, sim.lead, elapsed, dusk, stage < 0 ? undefined : sim.time)
+  if (stage >= 0) {
+    view.shadowCar(read('ghost', true) && state !== 'done' ? previous?.ticks : undefined, sim.time)
+  }
   view.shoot(sim.p)
   sound.update(sim, active)
 
@@ -1552,7 +2192,7 @@ function frame(now: number) {
       }
     } else {
       gauge(sim, command, cameras[view.mode])
-      drawRoute(ctx('radar'), sim.p, sim.p.yaw, false, [], next())
+      drawRoute(ctx('radar'), sim.p, sim.p.yaw, false, [], next(), inPort)
       progress()
       show('sensorHud', showCam)
       if (showCam && !isModal()) freeCam()
@@ -1574,14 +2214,12 @@ function frame(now: number) {
   }
   requestAnimationFrame(frame)
 }
-sound.on = read('audio', true)
-view.resolution(quality)
-changeCam(3, false)
-order()
-view.model(sim.id, sim.p, null, 0)
-view.shoot(sim.p)
+view.trophies([])
+void home.startMenu().catch((e) => {
+  home.render('new')
+  home.issue(e.message)
+})
 $('loading').remove()
-world.focus()
 requestAnimationFrame(frame)
 if (import.meta.env.DEV)
   Object.assign(window, {

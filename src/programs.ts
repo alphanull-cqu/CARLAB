@@ -5,7 +5,7 @@ while car.step():
     pass
 `
 export const instructions = [
-  '20 分钟内完成交接。自选按键控制前进、倒车、转向和停车，处理相反按键同时按下的情况。',
+  '完成场内交接。自选按键控制前进、倒车、转向和停车，处理相反按键同时按下的情况。',
   '仅凭前视图像和车身状态驶过校园 S 弯。选取一次修正方向的时刻，用中间图和指令解释判断。',
   '观察两处施工围挡，判断各自可通行的一侧，在绕行后回到原车道。',
   '识别右侧 P04 空位，自己决定何时切换行驶方向和倒车阶段，将车完整停入车位。',
@@ -14,6 +14,7 @@ export const instructions = [
   '设计手刹与转向控制，让车辆进入侧滑，再恢复稳定直行。',
   '通过跳台并在绿色区域着地，控制车辆在场地尽头前停住。',
   '自行设计控制程序，按顺序通过青色检查点，避开围挡。',
+  '三圈连续计时。任选一圈由右侧 PIT 进站，青框停稳 2 秒再出站。第二圈跟车，末圈应急停车。',
 ]
 export const criteria = [
   '前进越白线 → 倒过黄线 → 右转入青框 → 松开所有键，零速指令停稳 0.65 s。',
@@ -25,6 +26,7 @@ export const criteria = [
   '车速 > 6 m/s 且侧滑角绝对值 > 0.235 rad 累计超过 0.24 s，再以 > 3 m/s、侧滑角 < 0.046 rad 保持 0.73 s。',
   '腾空 > 0.28 s，在绿区触地且未越过场地终线时刹停。',
   '依次进入所有检查点的 2.5 m 半径内，无碰撞、无越界。',
+  '使用前视与雷达，按序过门，无碰撞。进站沿车道停稳，从出口回主路。跟车净距 5–27 m 至少一半时间。主动刹停留 1–8 m。',
 ]
 export const variants = [
   ['日间', '夕照'],
@@ -36,6 +38,7 @@ export const variants = [
   ['日间', '夕照'],
   ['日间', '夕照'],
   ['日间', '夕照'],
+  ['三圈 · 统一赛况'],
 ]
 export const hardware: Record<string, string> = {
   keys: '键盘',
@@ -56,6 +59,7 @@ export const devices = [
   ['keys', 'odom', 'dynamics', 'front'],
   ['keys', 'odom', 'dynamics', 'front'],
   Object.keys(hardware),
+  Object.keys(hardware).filter((device) => device !== 'keys'),
 ]
 export const access = (stage: number) =>
   '时间、实测车速与舵角、' + devices[stage].map((d) => hardware[d]).join('、')
@@ -69,6 +73,7 @@ export const reflection = [
   '比较进入与退出侧滑的车速、侧滑角和偏航角速度，解释手刹作用。',
   '用接地信号和高度标记起跳与落地，解释着地后的控制。',
   '交换场地再复测，解释最容易发生碰撞的位置和改善依据。',
+  '对照每圈进站耗时、跟车距离和实际制动余距。',
 ]
 type Entry = [string, string, string, string, string?]
 // Group, signature, semantics, isolated expression, required device.

@@ -1,42 +1,453 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="dark">
-    <title>山城巡检 · CARLAB 项目短片</title>
-    <meta name="description" content="用 64 秒了解 CARLAB 的三维山城场景、智能驾驶任务与 Python 编程实训。">
-    <style>
-      * { box-sizing: border-box }
-      body { margin: 0; background: #0a1017; color: #f4f7fb; font: 16px/1.6 system-ui, "Microsoft YaHei", sans-serif }
-      main { width: min(1120px, 93vw, max(680px, calc((100svh - 180px) * 1.7778))); margin: 0 auto; padding: 24px 0 }
-      header, footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
-      h1 { font-size: clamp(20px, 3vw, 27px); line-height: 1.25; margin: 0; letter-spacing: .05em }
-      b { font: italic 900 1em Arial, sans-serif; margin-right: .7em; letter-spacing: -.015em }
-      b::before { content: "///"; margin-right: .25em; color: #ff702a }
-      a { color: #fff; text-underline-offset: .24em; text-decoration-color: #ff702a }
-      a:hover, a:focus-visible { color: #ffac7f }
-      header span { font-size: 14px; color: #c0ccda; font-variant-numeric: tabular-nums }
-      video { display: block; width: 100%; margin: 20px auto 16px; aspect-ratio: 16 / 9; background: #000 }
-      footer { font-size: 14px; color: #b7c5d2 }
-      @media (max-width: 560px) { main { padding-top: 16px } header { gap: 5px } }
-    </style>
-  </head>
-  <body>
-    <main>
-      <header>
-        <h1><b>CARLAB</b>山城巡检</h1>
-        <span>项目短片　/　01:04</span>
-      </header>
-      <video controls playsinline preload="metadata" poster="poster.jpg" aria-label="山城巡检项目短片">
-        <source src="CARLAB-demo.mp4" type="video/mp4">
-        <a href="CARLAB-demo.mp4">下载项目短片</a>
-      </video>
-      <footer>
-        <a href="https://github.com/alphanull-cqu/CARLAB#readme">查看项目源码与教学资料</a>
-        <span>片中工作台为早期设计，当前版本见项目首页。</span>
-        <a href="https://github.com/alphanull-cqu/CARLAB/releases/download/v2.0.0/CARLAB-1080p.mp4">下载 1080p 原声版</a>
-      </footer>
-    </main>
-  </body>
-</html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CARLAB 3.1 使用手册 · AlphaNull 智能汽车实验室</title>
+<meta name="description" content="从第一次驾驶到嘉陵杯。学生建档、Python 调试、班级提交、教师收件复核、成绩导出和十项任务验收说明。">
+<link rel="icon" href="data:,">
+<style>
+:root{--ink:#102b3b;--soft:#496373;--line:#d9e3e7;--green:#006f68;--accent:#ff8247;--paper:#f3f7f8;--mono:Consolas,Menlo,monospace;color:var(--ink);background:#fff;font:16px/1.8 system-ui,"Microsoft YaHei UI","PingFang SC",sans-serif;scroll-padding-top:86px}
+*{box-sizing:border-box}body,h1,h2,h3,p,figure,pre{margin:0}body{overflow-wrap:anywhere}a{color:var(--green);text-underline-offset:3px;text-decoration-thickness:1px}a:hover{color:#ae460d}button,input{font:inherit}button,summary{cursor:pointer}a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #e37c3d;outline-offset:4px}
+.wrap{max-width:1270px;width:92%;margin:auto}
+header{position:sticky;top:0;z-index:3;background:#081722;color:#fff;border-bottom:1px solid #213440}
+header .wrap,header nav,.actions,footer .wrap{display:flex;align-items:center;gap:21px}header .wrap,footer .wrap{justify-content:space-between;height:64px}
+.logo{font:italic 900 24px Arial;letter-spacing:-1px;display:flex;align-items:center;gap:9px}.logo i{width:22px;height:18px;transform:skewX(-22deg);background:repeating-linear-gradient(to right,var(--accent) 0 5px,transparent 5px 8px)}.logo sup{align-self:flex-start;color:var(--accent);font:800 12px Arial;letter-spacing:0}
+header a,footer a,header button,.actions a{text-decoration:none;color:inherit}header nav,footer{font-size:14px}header nav{color:#bed2df}header button{padding:0;border:none;background:none}header a:hover,footer a:hover,header button:hover{color:#67e5cd}
+.read{position:absolute;bottom:-1px;left:0;width:0;height:2px;background:var(--accent)}
+.hero{background:#0c2334;color:white;isolation:isolate;position:relative;overflow:hidden}
+.hero img{position:absolute;z-index:-2;right:0;top:0;height:100%;width:62%;object-fit:cover;object-position:50% 58%}
+.hero:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(95deg,#0c2334 0%,#0c2334 39%,#0c2334d4 48%,#0c233400 74%),linear-gradient(0deg,#031d2b40,transparent 40%)}
+.hero .wrap{padding:57px 0 56px;min-height:370px}.hero small,article small,.tag{font:700 12px/1.5 var(--mono);letter-spacing:1.5px}.hero small{color:#6dedd5}
+h1{font-size:clamp(34px,4.4vw,62px);line-height:1.3;margin:12px 0 17px;letter-spacing:-2px}h1 em{font-style:normal;color:var(--accent)}
+.hero p{max-width:min(540px,49%);color:#cbdee9;line-height:1.85}.hero strong{color:#fff;font-weight:500}.actions{gap:12px;flex-wrap:wrap;margin-top:24px}.actions a{border:1px solid #7191a4;padding:9px 19px;font-size:15px;font-weight:700;border-radius:5px;background:#163145}.actions a:first-child{color:#102536;background:#65e7cc;border-color:#65e7cc}.actions a:hover{background:#fff;color:#142e3e}
+.layout{display:grid;grid-template-columns:236px minmax(0,1fr);gap:6%;padding:40px 0 80px}
+aside{align-self:start;position:sticky;top:94px;max-height:calc(100vh - 115px);overflow:auto;padding-right:10px}
+.tag{color:#546f7d;display:block;margin:0 0 13px 14px}aside nav{display:grid;gap:3px}aside a{padding:7px 10px 7px 13px;display:flex;gap:14px;align-items:center;text-decoration:none;border-left:3px solid transparent;border-radius:0 5px 5px 0;color:#425c6d;font-size:14px}aside a span{font:13px var(--mono);color:#6b8590}aside a:hover{background:#eef3f6}aside a.current{color:var(--green);background:#e5f5f1;border-color:#139088;font-weight:bold}aside a.current span{color:var(--green)}
+main{max-width:900px;min-width:0}section{padding:0 0 42px}section+section{border-top:1px solid var(--line);padding-top:38px}
+h2{display:flex;align-items:center;font-size:clamp(23px,2.5vw,30px);line-height:1.35;gap:14px;letter-spacing:-.6px;margin-bottom:22px}h2 span{color:#c85119;font:italic 700 .92em var(--mono);letter-spacing:-1px}h3{font-size:19px;margin:24px 0 10px;line-height:1.5}
+main p{margin:13px 0}main li{margin:8px 0}li::marker{font-weight:bold;color:var(--green)}ul,ol{padding-left:1.65em}
+figure{margin:22px 0 12px}figure img{display:block;width:100%;border-radius:7px;border:1px solid #102b3b12;cursor:zoom-in}figcaption{font-size:13px;color:#516b7b;margin:7px 0 0;line-height:1.65}
+code{font-family:var(--mono);font-size:.93em;color:#065d5b;background:#edf5f5;padding:2px 5px;border-radius:4px}
+pre{padding:19px 22px;background:#0b2030;border-radius:6px;margin:17px 0;overflow:auto;line-height:1.65}pre code{background:none;color:#b0fae8;padding:0}
+blockquote{background:#fdf4ea;border-left:3px solid var(--accent);padding:14px 18px;margin:18px 0 0;font-size:15px}blockquote p{margin:0}
+.table{overflow:auto;border:1px solid var(--line);border-radius:7px;margin:18px 0}
+table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.65;text-align:left}th,td{vertical-align:top;padding:12px 15px}th{background:#133044;color:white;font-weight:600}td{border-top:1px solid var(--line)}tr:nth-child(even) td{background:var(--paper)}td:first-child{font-weight:600;min-width:7em}#s01 td:nth-child(2){min-width:9em}#s05 td:first-child{min-width:9em}
+.search{border-radius:6px;background:var(--paper);padding:13px 17px;margin:18px 0}.search:not([hidden]){display:flex;align-items:center;gap:10px}.search input{min-width:0;flex:1;border:1px solid #bdced6;font-size:15px;padding:7px 10px;border-radius:5px}output{font-size:14px}
+article{margin:20px 0;padding:15px 0 10px;border-top:1px dashed #c8d7df}article small{color:var(--green)}article h3{margin:5px 0 8px}.api h3{font-family:var(--mono);font-size:18px}.api pre{padding:11px 18px}
+footer{background:#0c2334;color:#cedde6}dialog{padding:0;border:0;max-width:96vw;max-height:95vh;background:none}dialog::backdrop{background:#06111deb}dialog img{display:block;max-width:96vw;max-height:94vh;cursor:zoom-out}
+@media(max-width:930px){
+.layout{display:block;padding-top:23px}aside{position:static;max-height:none;padding:0 0 26px}aside nav{grid-template-columns:repeat(2,minmax(0,1fr))}.hero p{max-width:63%}.hero:before{background:linear-gradient(90deg,#0c2334 34%,#0c2334bb 66%,transparent)}.hero .wrap{padding:38px 0;min-height:310px}}
+@media(max-width:620px){
+:root{font-size:15px;scroll-padding-top:66px}.wrap{width:91%}header .wrap{height:53px}.logo{font-size:19px}.logo i{height:15px}header nav{gap:13px;font-size:12px}
+.hero .wrap{padding:32px 0 39vw}.hero p{max-width:none}.hero img{height:50vw;top:auto;bottom:0;width:100%;object-position:50% 60%}.hero:before{background:linear-gradient(0deg,transparent 20vw,#0c2334 50vw)}h1{margin:7px 0 12px}
+.actions{gap:9px;margin-top:16px}.actions a{font-size:14px;padding:7px 13px}aside a{padding:5px 3px;gap:6px;font-size:13px}.tag{margin-left:6px}.layout{padding-bottom:18px}
+th,td{padding:9px;font-size:14px}#s01 table{min-width:590px}#s04 table,#s05 table,#s07 table,#s08 table{min-width:470px}pre{padding:14px;font-size:14px}
+footer .wrap{height:74px;gap:5px;font-size:12px}h1{letter-spacing:-1px}h2{gap:10px}}
+@page{size:A4;margin:16mm}
+@media print{
+:root{font:10.5pt/1.55 "Microsoft YaHei",sans-serif;color:black}header,footer,aside,.actions,.hero img,.hero:before,dialog,.search{display:none!important}.hero{background:white;color:black}.hero .wrap{padding:0 0 12pt;min-height:0}.hero p,.hero strong,.hero small,h1 em{max-width:none;color:black}
+.wrap,.layout,main{display:block;width:100%;max-width:none;padding:0}h1{font-size:23pt;margin:8pt 0}h2{font-size:16pt}h3{font-size:12pt}h2,h3{break-after:avoid}section,section+section{border:0;padding:12pt 0 4pt}
+figure,pre,tr,article,blockquote{break-inside:avoid}figure img{max-height:95mm;object-fit:contain;border:0}figcaption{text-align:center}.table{overflow:visible}table,th,td{font-size:9pt;color:black}th,td{padding:5pt;border:1px solid #999}pre,pre code,code{color:black;white-space:pre-wrap;overflow-wrap:anywhere;background:white}pre{padding:8pt;border:1px solid #999}article{margin:10pt 0}article[hidden]{display:block}a{color:black}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#home"><i></i>CARLAB<sup>3.1</sup></a><nav><a href="#s11">接口速查</a><button id="print">打印</button><a href="https://github.com/alphanull-cqu/CARLAB">GitHub ↗</a></nav></div><div class="read"></div></header>
+<div class="hero" id="home"><img src="images/port.jpg" alt="嘉陵智港滨江发车直道"><div class="wrap">
+<small>ALPHANULL　 /　 智能汽车实验室</small>
+<h1>CARLAB <em>3.1</em> 使用手册</h1>
+<p><strong>第一次使用，先按自己的角色选包。</strong> 一个人练习只用学生包。老师上课收成绩、组织嘉陵杯，都用同一个教师主机。下载并解压后，仿真和 Python 可以离线运行，联机只需要教室局域网。</p>
+
+<div class="actions"><a href="#s01">下载与安装 ↓</a><a href="#s03">学生编程</a><a href="#s07">教师建班</a></div>
+</div></div>
+<div class="wrap layout">
+<aside><span class="tag">CONTENTS　/　目录</span><nav aria-label="手册目录"><a href="#s01"><span>01</span>选择安装包</a>
+<a href="#s02"><span>02</span>建档与自由驾驶</a>
+<a href="#s03"><span>03</span>第一次运行 Python</a>
+<a href="#s04"><span>04</span>查看传感器与调试</a>
+<a href="#s05"><span>05</span>正式挑战与解锁</a>
+<a href="#s06"><span>06</span>加入班级与交成绩</a>
+<a href="#s07"><span>07</span>教师建班与复核</a>
+<a href="#s08"><span>08</span>导出、备份与换机</a>
+<a href="#s09"><span>09</span>嘉陵杯开赛</a>
+<a href="#s10"><span>10</span>快速排查</a>
+<a href="#s11"><span>11</span>Python 接口速查</a>
+<a href="#s12"><span>12</span>十项任务验收条件</a></nav></aside>
+<main><section id="s01"><h2><span>01</span>选择安装包</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>我想做什么</th>
+<th>Windows 下载</th>
+<th>解压后双击</th>
+<th>正常启动时会看到</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>驾驶、编程、挑战、参加比赛</td>
+<td><a href="https://github.com/alphanull-cqu/CARLAB/releases/download/v3.1.0/CARLAB-3.1-Student.zip">学生离线包</a></td>
+<td><code>启动游戏.cmd</code></td>
+<td>车库和个人档案</td>
+</tr>
+<tr>
+<td>建班、收成绩、导出 Excel、观赛</td>
+<td><a href="https://github.com/alphanull-cqu/CARLAB/releases/download/v3.1.0/CARLAB-3.1-Teacher-x64.zip">教师主机包 · x64</a></td>
+<td><code>启动教师主机.cmd</code></td>
+<td>班级成绩和嘉陵杯观赛台</td>
+</tr>
+</tbody></table></div>
+<p>请完整解压到有写入权限的本地文件夹。保留启动时的命令窗口。用启用硬件加速的 Chrome 或 Edge，浏览器未自动打开时，在<strong>启动服务的那台电脑</strong>上输入下面的地址。</p>
+<ul>
+<li>学生游戏为 <code>http://127.0.0.1:5188/</code>。请从启动脚本进入，直接打开 <code>dist/index.html</code> 会缺少 Python 工作线程所需的浏览器环境。</li>
+<li>教师管理为 <code>http://127.0.0.1:5194/</code>。管理页仅在教师机本地开放。学生需要的是教师机的局域网 IPv4 地址。</li>
+<li>老师想先独自试课，可以在一台电脑上同时启动两个包。在学生端填写 <code>127.0.0.1</code> 和刚创建的班级码。换到真实机房时，请改用学生能访问的教师机地址。</li>
+</ul>
+<blockquote>
+<p>右上角的「班级」用于日常成绩。嘉陵杯使用单独的比赛房间号。两种号码都是六位数，不能互换。手册截图来自隔离测试环境，图中的端口、号码和档案仅用于演示。</p>
+</blockquote>
+</section>
+<section id="s02"><h2><span>02</span>建档与自由驾驶</h2>
+<p>首次进入，输入姓名和学号，点击「进入试验园」。学号可以含数字、英文字母、短横线和下划线，请保留开头的零。已建档时选「继续游戏」。同学交接电脑前，点右上角姓名 →「切换玩家」，确认新玩家姓名后再写程序。</p>
+<figure><img src="images/start.jpg" alt="车库首页。填好姓名和学号后进入试验园，也可以导入个人存档。" loading="lazy"><figcaption>车库首页。填好姓名和学号后进入试验园，也可以导入个人存档。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>在园区内</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>驾驶、制动</td>
+<td>W 前进，S 倒车，A / D 转向，空格制动</td>
+</tr>
+<tr>
+<td>选择任务</td>
+<td>M 打开地图，E 接取附近任务，P 打开练习工作台</td>
+</tr>
+<tr>
+<td>切换观察位置</td>
+<td>C 切换视角，鼠标拖动环视，滚轮缩放，H 隐藏或恢复 HUD</td>
+</tr>
+<tr>
+<td>查看车载画面</td>
+<td>F 显示或隐藏画面，B 切换前后视</td>
+</tr>
+<tr>
+<td>回到起点</td>
+<td>R 返回车库或发车位</td>
+</tr>
+<tr>
+<td>车辆与成绩</td>
+<td>G 进入车库，L 查看本机计时榜和班级榜入口</td>
+</tr>
+</tbody></table></div>
+<p>在地图上点「前往」可以看看起点，点「练习」适合试程序，点「计时」开始正式挑战。进入工作台后，车辆只接收 Python 程序发出的指令。键盘任务中的按键映射也由你决定。</p>
+<figure><img src="images/map.jpg" alt="山地试验园地图。六项任务可以任意顺序练习，右侧计时按钮用于正式挑战。" loading="lazy"><figcaption>山地试验园地图。六项任务可以任意顺序练习，右侧计时按钮用于正式挑战。</figcaption></figure>
+</section>
+<section id="s03"><h2><span>03</span>第一次运行 Python</h2>
+<p>按 M，在「01 键盘驾驶」右侧点「练习」。先检查按键是否送到程序，再编写控制逻辑。若编辑器已有程序，请先「另存 .py」保存一份。</p>
+<pre><code class="language-python">from carlab import Car
+
+car = Car()
+previous = None
+while car.step():
+    state = (car.focused, car.key_pressed(&quot;KeyW&quot;))
+    if state != previous:
+        print(car.frame, &quot;焦点 / W&quot;, state)
+        previous = state
+</code></pre>
+<ol>
+<li>把上面的输入检查程序放入 <code>main.py</code>，点击「运行」或按 Ctrl + Enter。</li>
+<li>点击左上角三维场景，按住 W 再松开。终端会在输入变化时输出一行。第一个布尔值表示场景是否聚焦，第二个表示 W 是否按下。</li>
+<li>看到 <code>(True, True)</code> 再变到 <code>(True, False)</code>，说明程序读到了按下和松开。此时小车静止是预期结果，程序还没有下发驱动指令。</li>
+<li>点击「停止」，根据你选择的按键编写前进、倒车、转向和停车逻辑。考虑同时按下相反按键、松开所有按键、场景丢失焦点时的处理方式。</li>
+</ol>
+<figure><img src="images/workbench.jpg" alt="工作台。终端第 8 帧检测到 W 按下，第 17 帧检测到松开，左侧监视面板显示无指令。" loading="lazy"><figcaption>工作台。终端第 8 帧检测到 W 按下，第 17 帧检测到松开，左侧监视面板显示无指令。</figcaption></figure>
+<p>每次 <code>car.step()</code> 成功返回，程序得到一帧数据。读取输入、计算并写入指令后，再次调用 <code>step()</code> 提交本周期的最后一条指令。一个完整周期为 0.05 秒，包含六个物理步。未写入指令时目标速度和舵角归零，行驶中的车辆减速需要距离。</p>
+<ul>
+<li><code>car.drive(speed, steering)</code> 的速度用 m/s，前进为正。舵角用 rad，右正左负。仪表上的实际响应会受到动力学约束。</li>
+<li><code>car.stop()</code> 请求主动制动。工具栏「停止」会结束本轮程序并锁止车辆。</li>
+<li>可从「接口手册」查询具体参数、设备权限和返回值。Ctrl + Space 补全，Ctrl + F 搜索，Ctrl + S 保存本机草稿。「打开」读取本地程序，「另存 .py」导出源文件。</li>
+</ul>
+</section>
+<section id="s04"><h2><span>04</span>查看传感器与调试</h2>
+<p>试一次只采集图像的实验。先在「02 车道保持」选择「练习」，用下面的程序检查相机方向、图像大小和采样时刻。车道识别、偏差计算和转向控制由学生自行实现。</p>
+<pre><code class="language-python">from carlab import Car, show_image
+
+car = Car()
+car.open_camera(&quot;front&quot;)
+while car.step():
+    frame = car.read_camera(&quot;front&quot;)
+    if frame is not None:
+        show_image(&quot;前视原图&quot;, frame.image)
+        if car.frame % 20 == 0:
+            print(frame.time, frame.image.shape)
+</code></pre>
+<figure><img src="images/camera.jpg" alt="车道保持练习。左下显示前视原图，右下终端每 20 帧报告一次采样时间和图像尺寸。" loading="lazy"><figcaption>车道保持练习。左下显示前视原图，右下终端每 20 帧报告一次采样时间和图像尺寸。</figcaption></figure>
+<p>前视图像是形状为 <code>(126, 224, 3)</code> 的 BGR 数组。同一周期重复读取相机会得到 <code>None</code>，需要多次处理时复用第一次拿到的数组。面板预览与程序打开设备相互独立。不同任务的设备权限不同。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>要回答的问题</th>
+<th>先看哪里</th>
+<th>怎样核对</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>这一帧车辆收到了什么？</td>
+<td>原始数据</td>
+<td>检查时间戳、图像、按键、雷达回波和车身读数</td>
+</tr>
+<tr>
+<td>程序做了哪一步计算？</td>
+<td>帧记录、终端</td>
+<td>打开执行跟踪，点击行号设置断点，检查经过的代码行与局部变量</td>
+</tr>
+<tr>
+<td>实际转向为什么慢一拍？</td>
+<td>监视、曲线</td>
+<td>比较目标舵角和实际舵角，用 <code>plot</code> 标出自己的中间量</td>
+</tr>
+<tr>
+<td>哪一帧开始偏离？</td>
+<td>冻结、时间轴</td>
+<td>输入 <code>#40</code> 或 <code>2.00s</code>，对照采样、指令与响应，按需导出帧</td>
+</tr>
+</tbody></table></div>
+<p>「冻结」只固定查看的帧，仿真仍在继续。「暂停」在周期边界停住，场景聚焦时按 F10 单步推进一个控制周期。修改代码会清除断点。复位或重跑前先保存需要的帧。</p>
+<p>完成两次同工况测试后，点「版本」，勾选两次运行 →「对比运行」。对照轨迹、速度、转向和源码，找出最早出现差异的一帧。设置中的「个人最佳影子车」使用已保存的个人记录。</p>
+</section>
+<section id="s05"><h2><span>05</span>正式挑战与解锁</h2>
+<p>练习完成后，回到地图选择「计时」，确认工作台显示正式计时。统一用车为巡山 01。正式运行中暂停、断点命中或单步会把本次运行转为练习。调试后关闭断点，重新开始完整挑战。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>项目</th>
+<th>主要输入</th>
+<th>验收时重点查看</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>01 键盘驾驶</td>
+<td>场景焦点和按键</td>
+<td>前进越白线、倒过黄线、右转进青框、松键停稳</td>
+</tr>
+<tr>
+<td>02 车道保持</td>
+<td>前视相机</td>
+<td>同一份程序从右偏和左偏起点分别通过计时门</td>
+</tr>
+<tr>
+<td>03 施工绕行</td>
+<td>相机或超声波</td>
+<td>同一份程序连续通过两套布局，避开围挡并回中</td>
+</tr>
+<tr>
+<td>04 自动泊车</td>
+<td>右侧超声波等</td>
+<td>识别 P04 空位，倒入车位并完整停稳 2 秒</td>
+</tr>
+<tr>
+<td>05 弯道跟车</td>
+<td>雷达、前视相机</td>
+<td>选择并跟随目标，保持规定距离通过赤梁桥</td>
+</tr>
+<tr>
+<td>06 紧急制动</td>
+<td>雷达</td>
+<td>达到接近速度要求，主动制动，在目标前留出 1 至 5 米</td>
+</tr>
+</tbody></table></div>
+<p><strong>两种时间分别计算。</strong> 键盘驾驶正式挑战从进入任务起有 20 分钟课堂限时，写代码、暂停、重跑和复位都计入。超时后显示 GAME OVER，点「重新挑战」保留草稿。退出任务结束本轮。练习默认不限课堂时间，可在设置中开启。</p>
+<p>竞速按 120 Hz 仿真步数计时。编写、加载、查阅历史和上传耗时不计入成绩。02 和 03 自动运行第二个工况，两个工况必须属于同次挑战且源码相同，用时相加。单项保留最快有效成绩，六项齐全后才有综合名次，同分并列。</p>
+<p>通过施工绕行解锁勘路 02。通过全部六项后，解锁凌峰 03、自定义挑战、嘉陵智港和嘉陵杯参赛资格。漂移恢复、坡道飞跃与自定义挑战用于拓展练习，不计六项综合榜。</p>
+</section>
+<section id="s06"><h2><span>06</span>加入班级与交成绩</h2>
+<ol>
+<li>进入园区点右上角「班级」。把老师复制的整条邀请粘贴进教师地址栏，或分别输入教师 IPv4 地址和六位班级码。</li>
+<li>确认显示的是本人的姓名和学号，再点「加入班级」。第一次成功后，当前浏览器会为这份档案记住连接。</li>
+<li>正式挑战通过后点「提交成绩」。尚未加入班级时，可以在结算页直接加入并提交。已有成绩可在「我的班级」点「一键提交已有最佳」，已完成几项就交几项。</li>
+<li><strong>看到「教师已收件」和收件编号才算交到。</strong> 点「班级排行榜」看单项或综合成绩。班级榜只展示姓名和脱敏学号。</li>
+</ol>
+<figure><img src="images/received.jpg" alt="学生班级页。逐项核对教师收件编号和待提交数，下方可选择自动提交。" loading="lazy"><figcaption>学生班级页。逐项核对教师收件编号和待提交数，下方可选择自动提交。</figcaption></figure>
+<p>「刷新个人最佳时自动提交」默认关闭。开启后，只在当前档案刷新个人最佳时向已加入的班级自动提交。持平或较慢的有效成绩可手动提交。要补交某次历史成绩，可从「报告」选「复核」→「提交到班级」。</p>
+<p>加入班级后，教师能看到身份、当前任务状态和本机通过项数。提交成绩时会附上该次 Python 源码、轨迹、输入和控制记录、调试信息与图像关键帧。提交前请确认程序中没有私密信息。</p>
+<p><strong>看到「已排队」怎么办？</strong> 保留原浏览器和档案，恢复网络后重新进入原班，等待回执。切到别的班不会把待交成绩发给新班。切换前建议先确认原班已收齐。重复发送同一次挑战只保留一条记录。</p>
+<figure><img src="images/ranking.jpg" alt="班级排行榜可切换六张单项榜和综合榜。只提交部分项目时，可先查看对应单项榜。" loading="lazy"><figcaption>班级排行榜可切换六张单项榜和综合榜。只提交部分项目时，可先查看对应单项榜。</figcaption></figure>
+</section>
+<section id="s07"><h2><span>07</span>教师建班与复核</h2>
+<p>在教师电脑上启动教师主机，点击「创建班级」，输入班名，再点「创建并开始收取」。切换班级时使用顶部下拉框。下次启动可以沿用同一个班级。</p>
+<p><strong>先选网卡，再发邀请。</strong> 有线、无线和虚拟网卡并存时，选择与学生电脑互通的 IPv4 地址。点「复制入班邀请」发给学生，或者展示地址与班级码。请先让一台学生机试连，验证姓名出现在名单里，再组织全班加入。</p>
+<figure><img src="images/teacher.jpg" alt="教师开启投影模式后的六项综合榜。测试机使用回环地址，机房请使用教师电脑的局域网地址。" loading="lazy"><figcaption>教师开启投影模式后的六项综合榜。测试机使用回环地址，机房请使用教师电脑的局域网地址。</figcaption></figure>
+<div class="table"><table>
+<thead>
+<tr>
+<th>看板信号</th>
+<th>代表什么</th>
+<th>教师可以怎么做</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>当前在线</td>
+<td>当前连接数与已入班人数</td>
+<td>对照花名册检查漏加的学生，离线不等于没交</td>
+</tr>
+<tr>
+<td>本机 6/6，已收 4/6</td>
+<td>本机通过六项，主机已复核四项</td>
+<td>让学生一键提交已有最佳，核对待交队列</td>
+</tr>
+<tr>
+<td>已收 6/6</td>
+<td>六个项目都有有效成绩</td>
+<td>切换单项或综合榜，按姓名或学号查找</td>
+</tr>
+<tr>
+<td>只有「管理」</td>
+<td>已入班，暂无可复盘记录</td>
+<td>确认是否完成正式计时，检查收件编号</td>
+</tr>
+</tbody></table></div>
+<p>公开展示前点「投影模式」，完整学号、复盘和导出入口会隐藏。要处理学生记录，先退出投影。选择「复盘」→ 左侧收件编号 → 顶部工况。拖动轨迹时间轴，切换「Python 源码」和「传感器与控制」，核对指令发出前后的测量值及实际响应。图像按关键帧保存，请同时查看图上的采样时间。</p>
+<p>主机会复核源码指纹、控制记录、物理轨迹、工况和用时，不在教师机执行学生的 Python。物理复核无法证明作者身份。课堂考核可以让学生现场换一个工况，解释一次具体的控制决策。</p>
+</section>
+<section id="s08"><h2><span>08</span>导出、备份与换机</h2>
+<p>教师退出投影模式，确认选中的班级，点击「导出 Excel」。工作簿包含「班级成绩」「单项排名」「提交记录」。用时单位为秒，学号按文本保存。空白表示尚未收到有效成绩，排名为导出时的快照。课后需要暂停接收时点「暂停收取」，以后「恢复收取」会允许待交队列继续发送。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>包含什么</th>
+<th>适合什么场景</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>.py</code></td>
+<td>单份 Python 源码</td>
+<td>在别处查看、编辑或带回工作台</td>
+</tr>
+<tr>
+<td>报告 <code>.json</code></td>
+<td>某次工况的代码、输入、控制、轨迹与关键帧</td>
+<td>单次实验复盘或离线文件作业</td>
+</tr>
+<tr>
+<td><code>.carlab</code></td>
+<td>个人程序、车辆与进度、运行和竞赛记录</td>
+<td>学生换电脑、换浏览器或清理前备份</td>
+</tr>
+<tr>
+<td><code>.xlsx</code></td>
+<td>全班成绩、各项排名与提交明细</td>
+<td>教师汇总与留档</td>
+</tr>
+<tr>
+<td>教师主机文件夹</td>
+<td>班级数据库、收件原文、竞赛日志与程序</td>
+<td>关闭教师主机后整夹备份或迁移</td>
+</tr>
+</tbody></table></div>
+<h3>学生换电脑</h3>
+<p>先在旧电脑等到待提交数为零。点右上角姓名 →「导出存档」。有多卷时全部保存。到新电脑在启动页点「导入存档」，逐卷导入并核对草稿、记录和解锁状态。合并时已有草稿优先，可在版本中查找冲突程序。</p>
+<p>班级凭据和待交队列留在原设备。新电脑重新入班时，请老师核实身份，在名单中点「复盘」或「管理」→「换机码」。学生展开「换电脑或重新绑定」填写一次性换机码。换机码 10 分钟内有效，重启主机会失效。新设备绑定后旧设备断开，已收成绩保留。</p>
+<h3>教师换电脑</h3>
+<p>在本场比赛结束后导出表格，关闭主机窗口，再复制整个教师文件夹。请保留 <code>bin</code> 下的 <code>班级成绩.sqlite</code>、同名配套文件和 <code>嘉陵杯记录.jsonl</code>。新电脑先核对班级、人数和历史记录。地址改变时让学生点「修改地址 / 换机」。请始终向学生分发原始学生包。</p>
+</section>
+<section id="s09"><h2><span>09</span>嘉陵杯开赛</h2>
+<figure><img src="images/port.jpg" alt="嘉陵智港发车区。自动驾驶程序需要自己判断何时从右侧进入 PIT。" loading="lazy"><figcaption>嘉陵智港发车区。自动驾驶程序需要自己判断何时从右侧进入 PIT。</figcaption></figure>
+<ol>
+<li><strong>教师</strong>在同一个管理页进入「嘉陵杯观赛台」，公布学生连接地址和本场房间号。班级和比赛分别管理。</li>
+<li><strong>学生</strong>完成六项后按 M →「嘉陵智港」。在港区可自由试驾，按 M →「编程试车」测试程序，或按 E 进入比赛工作台。</li>
+<li><strong>入场</strong>时点「加入比赛」，填教师地址和房间号，再点「锁定程序并就绪」。程序运行到第一次 <code>car.step()</code> 才能就绪。每个学号一个席位。</li>
+<li><strong>发车</strong>前核对人数。教师点「统一发车」，倒计时 5 秒。学生保持页面在前台，比赛期间全程由锁定的 Python 控制，不能人工驾驶、改程序、暂停或单步。点「停止」会退赛。</li>
+<li><strong>观赛与结算</strong>时，教师可选车查看分段、进站状态与事件，点「三维观赛」切换镜头。先「导出成绩」保存比赛 CSV，再点「新一场」。关闭主机会结束当前比赛。</li>
+</ol>
+<p>三圈连续计时，每圈按顺序通过分段门。任选一圈从右侧 PIT 进入，在青色 P01 框内沿车道方向停稳 2 秒，再从出口回到主路。第二圈包含跟车，末圈需要主动刹停，保留 1 至 8 米余距后继续行驶。必须使用前视和雷达。各学生独立仿真，选手之间互不碰撞，环境交通车仍参与判定。</p>
+<p>比赛短时断线时保持原页面打开，不要刷新。断线超过约 30 秒会退赛。单次仿真上限 15 分钟，房间发车后 20 分钟截止。最终以主机回执为准。</p>
+</section>
+<section id="s10"><h2><span>10</span>快速排查</h2>
+<div class="table"><table>
+<thead>
+<tr>
+<th>看到的现象</th>
+<th>建议按顺序检查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>双击没有进入游戏</td>
+<td>确认完整解压、脚本与 dist 同级，查看命令窗口是否提示端口占用。已有服务时先核实是否在上课。</td>
+</tr>
+<tr>
+<td>画面黑屏、Python 无法启动</td>
+<td>开启浏览器硬件加速，使用启动脚本提供的本机地址，确认没有从压缩包或 file 页面打开。</td>
+</tr>
+<tr>
+<td>按了 W，车仍静止</td>
+<td>确认当前模式，检查场景焦点、按键物理码和程序是否发送驱动指令。输入检查示例只显示状态。</td>
+</tr>
+<tr>
+<td>相机返回 None 或 PermissionError</td>
+<td>核对当前任务权限，先打开相机再进入下一周期，每周期只读一次。</td>
+</tr>
+<tr>
+<td>有运行报告但没有成绩</td>
+<td>检查是否为正式计时、是否暂停过、双工况是否整组通过，以及本次姓名和学号是否与当前档案一致。</td>
+</tr>
+<tr>
+<td>学生连不上老师</td>
+<td>核对入班还是比赛、教师机地址、六位码、同一局域网、是否暂停收取。请管理员检查机房隔离及可信网络内 TCP 5194 的入站权限。</td>
+</tr>
+<tr>
+<td>找不到以前的草稿</td>
+<td>切回原浏览器、用户配置、站点地址和玩家。若提示旧存档，进个人档案选「迁移旧存档」，只认领本人资料。</td>
+</tr>
+<tr>
+<td>无法在线提交</td>
+<td>保留本机记录。报告压缩上限 24 MiB，展开上限 96 MiB。可从「报告」导出 JSON，交由教师在「文件作业」中导入并人工复核。双工况分别导出，文件收件独立于局域网成绩。</td>
+</tr>
+</tbody></table></div>
+<p>请在可信机房内使用。班级和比赛使用局域网明文传输，不要把主机端口开放到公网。共用电脑的本地档案没有密码，需要隐私隔离时使用不同系统账户或浏览器配置。导出的源码、成绩表和数据库应由本人或授课教师妥善保管。</p>
+</section>
+<section id="s11"><h2><span>11</span>Python 接口速查</h2>
+<p>本地 CPython 3.13 · Pyodide 0.28.3。可用 math、time、collections、statistics、json 等标准库，NumPy 2.2.5 支持数组切片、mean、where、nonzero、clip 和 polyfit，OpenCV 4.11 的 cv2 提供 cvtColor、inRange、threshold、GaussianBlur、Canny、findContours、HoughLinesP、line、circle 和 resize 等。需自行 import。使用 show_image 在面板显示，浏览器无桌面窗口或本机摄像头接口。</p>
+  <p>下列代码片段各自演示一次调用。设备权限由任务决定，未开放的读取会触发 PermissionError。每次运行创建一个 Car 实例。需要时从 carlab 导入 Car、plot、show_image。</p>
+  <p>单轮计算超时会结束程序。执行跟踪按周期记录最多 512 个不同执行行与 12 个局部量摘要。图像缓存上限为 80 MiB 或 900 帧，较早帧保留数值和调用信息。查看「帧记录」时可用「导出帧」保存需要的调试数据。</p>
+  <label class="search" hidden>查接口 <input id="query" type="search" placeholder="输入相机、雷达、drive 或其他关键词" autocomplete="off"><output id="matches" aria-live="polite"></output></label>
+  <div class="api"><article><small>基础</small><h3>Car() → Car</h3><p>从 carlab 导入。无参数，每次运行只创建一辆，重复创建触发 RuntimeError。除设备开关外，读写须在 step 成功后进行，否则 RuntimeError。</p><pre><code>car = Car()</code></pre></article><article><small>基础</small><h3>car.step() → bool</h3><p>无参数。提交上一周期的最后一条指令，等待下一次采样。True 表示可读写，任务自然结束返回 False。暂停时阻塞，界面单步只放行一轮。主动停止、异常和超时直接终止线程。</p><pre><code>available = car.step()</code></pre></article><article><small>基础</small><h3>car.frame · car.time · car.dt</h3><p>只读采样属性。帧号 int 从 0 递增，仿真时间 float 从 0 s 起，周期固定 0.05 s。首帧前 frame 为 −1。物理频率 120 Hz。</p><pre><code>stamp = (car.frame, car.time, car.dt)</code></pre></article><article><small>基础</small><h3>car.speed · car.steering</h3><p>只读 float。实际车速 m/s，前进为正，倒车为负。实测前轮角 rad，右正左负，范围 ±π/5。受加速度和转向速率限制。首帧前均为 0。</p><pre><code>state = (car.speed, car.steering)</code></pre></article><article><small>按键　/　需要键盘权限</small><h3>car.focused → bool</h3><p>当前采样时仿真视窗是否获得键盘焦点。未聚焦时所有键都为 False。点击场景重新聚焦，切换焦点会清空按键。</p><pre><code>focus = car.focused</code></pre></article><article><small>按键　/　需要键盘权限</small><h3>car.key_pressed(code: str) → bool</h3><p>传入键盘物理 code，1–48 个字符，区分大小写。可用 KeyA…KeyZ、Digit0…9、ArrowUp、Space、ShiftLeft 等。未按下或未知码返回 False，参数无效引发 ValueError。Esc 保留给暂停。</p><pre><code>down = car.key_pressed("KeyI")</code></pre></article><article><small>执行</small><h3>car.drive(speed, steering, handbrake=False) → None</h3><p>目标速度 float −7…27 m/s，负数倒车，车型前进上限分别是 21、19、27。前轮角 float ±π/5 rad，右正左负。可选手刹 bool。非实数或手刹类型错误为 TypeError，超限或非有限值为 ValueError。每帧最后一次写入生效，缺省指令为零速零舵。</p><pre><code>car.drive(0.0, 0.0)</code></pre></article><article><small>执行</small><h3>car.stop() → None</h3><p>无参数。本周期请求行车制动并回正，目标速度为 0，刹停需要距离。工具栏停止则立即撤销驱动、结束程序和冻结车辆。</p><pre><code>car.stop()</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.open_camera(name: str) → None</h3><p>front 前视、rear 后视，可重复打开，下次 step 开始采样。未知名称 ValueError，无权限 PermissionError。面板预览与程序开关独立。</p><pre><code>car.open_camera("front")</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.read_camera(name: str) → Frame | None</h3><p>front 或 rear。未打开 RuntimeError，尚未采样或本周期重复读取为 None。Frame.image 为可写 uint8 数组，形状 (126,224,3)，通道 BGR，左上原点，索引 [行,列]。frame 是整数帧号，time 为秒。垂直视场 58°。</p><pre><code>frame = car.read_camera("front")</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.close_camera(name: str) → None</h3><p>front 或 rear。关闭采样，重复关闭无影响，未知名 ValueError。</p><pre><code>car.close_camera("front")</code></pre></article><article><small>测距　/　需要超声波权限</small><h3>car.read_ultrasonic(direction: str) → Echo</h3><p>front 前、rear 后、left 左、right 右、fl 左前、fr 右前。返回 direction、distance 浮点米、valid 布尔值和 time 秒。单射线量程 [0,14) m，无回波为 None 且 valid=False，0 为接触。未知方向 ValueError。</p><pre><code>echo = car.read_ultrasonic("left")</code></pre></article><article><small>测距　/　需要雷达权限</small><h3>car.read_radar() → list[Detection]</h3><p>无参数，空列表表示未探测目标。中心距 ≤ 88 m、方位 ±54° 内的仿真目标。每项 distance 为非负净距估计 m，bearing 为方位 rad 右正，rate 为径向速度 m/s 接近为负，time 为秒。列表不提供目标类别或跟随对象。</p><pre><code>detections = car.read_radar()</code></pre></article><article><small>车身　/　需要里程计权限</small><h3>car.read_odometry() → Odometry</h3><p>无参数。distance 为非负累计路程，signed 为有符号路程，forward、right 为起步坐标系的前、右位移，单位 m。yaw 为相对起步航向 rad，右转为正，范围 ±π。</p><pre><code>odom = car.read_odometry()</code></pre></article><article><small>车身　/　需要动力学权限</small><h3>car.read_dynamics() → Dynamics</h3><p>无参数。speed m/s、steering rad、yaw_rate 偏航角速度 rad/s、slip 侧滑角 rad、acc 纵向与 lateral 横向加速度 m/s²。前、右为正。height 离地高度 ≥ 0 m，pitch 俯仰角 rad 抬头为正，grounded 接地 bool。为实测仿真量。</p><pre><code>body = car.read_dynamics()</code></pre></article><article><small>调试</small><h3>print(*objects) → None</h3><p>Python 内置输出，任意可打印对象，默认空格分隔、换行。每周期显示前 24 行，每行最多 512 字符。未换行的内容可能延迟显示。</p><pre><code>print(car.time)</code></pre></article><article><small>调试</small><h3>show_image(name: str, image: ndarray) → None</h3><p>从 carlab 导入。名称 1–32 字符，图像为 uint8 灰度、BGR 或 BGRA，高 1–480、宽 1–640。每帧最多 4 路，同名覆盖。类型错误 TypeError，名称、形状或数量不符 ValueError。</p><pre><code>show_image("观察", image)</code></pre></article><article><small>调试</small><h3>plot(name: str, value: float) → None</h3><p>从 carlab 导入。名称 1–32 字符，数值单位自定。每帧最多 16 路，同名覆盖。非数值 TypeError，非有限值、名称或数量不符 ValueError。</p><pre><code>plot("车速", car.speed)</code></pre></article></div></section>
+<section id="s12"><h2><span>12</span>十项任务验收条件</h2>
+<p>正式计时的项目按第 05 节的规则验收。调试时可以单独选择工况。每项练习后，保留能解释一次决策的原始数据、程序行、控制指令与车辆响应。</p><article id="task-01"><small>任务 01　/　日间 · 夕照</small><h3>键盘驾驶</h3><p>完成场内交接。自选按键控制前进、倒车、转向和停车，处理相反按键同时按下的情况。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘</p><p><strong>验收条件　</strong>前进越白线 → 倒过黄线 → 右转入青框 → 松开所有键，零速指令停稳 0.65 s。</p><p><strong>复盘　</strong>为什么这样分配按键？相反方向按键同时按下时会怎样？松开后多久停住？</p></article><article id="task-02"><small>任务 02　/　居中起步 · 右偏 1.18 m · 左偏 1.18 m</small><h3>车道保持</h3><p>仅凭前视图像和车身状态驶过校园 S 弯。选取一次修正方向的时刻，用中间图和指令解释判断。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、动力学</p><p><strong>验收条件　</strong>至少 36 帧前视采样，偏离不超过 3.66 m 并通过计时门。正式委托需同版程序从左右两侧通过。</p><p><strong>复盘　</strong>选择一次偏离，标记原图证据、处理后的图像、判断语句与转向响应。换一个起点复测。</p></article><article id="task-03"><small>任务 03　/　布局 A · 镜像布局 B</small><h3>施工绕行</h3><p>观察两处施工围挡，判断各自可通行的一侧，在绕行后回到原车道。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、超声波、里程计、动力学</p><p><strong>验收条件　</strong>实际读取相机或超声，两套布局均无碰撞，出口偏离 ≤ 1.1 m。正式委托须同版通过。</p><p><strong>复盘　</strong>比较两套布局的关键量测。通行侧决定发生在哪一帧？如何确认已越过围挡？</p></article><article id="task-04"><small>任务 04　/　日间 · 夕照</small><h3>自动泊车</h3><p>识别右侧 P04 空位，自己决定何时切换行驶方向和倒车阶段，将车完整停入车位。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、后视、超声波、里程计、动力学</p><p><strong>验收条件　</strong>实际读取右探头并倒车，车身完全入库，朝向误差 &lt; 10°，静止 2 s。</p><p><strong>复盘　</strong>标记空位起止帧和换向帧，解释无回波、有效近距离与停车条件的区别。</p></article><article id="task-05"><small>任务 05　/　轻微变速 · 明显变速</small><h3>弯道跟车</h3><p>在变速弯道上选择跟随目标，控制车距与行驶方向，跟随前车通过赤梁桥。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、雷达、前视、动力学</p><p><strong>验收条件　</strong>使用雷达，8–17 m 车距占比 &gt; 73%，终点车距在 8 与 16 m 之间，全程 3.5–40 m。</p><p><strong>复盘　</strong>展示一次目标选择过程，比较目标变化前后的距离、相对速度和实际车速。</p></article><article id="task-06"><small>任务 06　/　远端目标 · 近端目标</small><h3>紧急制动</h3><p>通过雷达判断前方目标的接近趋势，自主选择制动时机，在车尾前停稳。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、雷达、动力学</p><p><strong>验收条件　</strong>使用雷达，25 m 内车速曾超过 6 m/s，主动制动，余距 1–5 m，停稳 0.83 s。</p><p><strong>复盘　</strong>在同一时间线上标出风险出现、发出制动指令和完全停稳的时间。</p></article><article id="task-07"><small>任务 07　/　日间 · 夕照</small><h3>漂移恢复</h3><p>设计手刹与转向控制，让车辆进入侧滑，再恢复稳定直行。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、里程计、动力学、前视</p><p><strong>验收条件　</strong>车速 &gt; 6 m/s 且侧滑角绝对值 &gt; 0.235 rad 累计超过 0.24 s，再以 &gt; 3 m/s、侧滑角 &lt; 0.046 rad 保持 0.73 s。</p><p><strong>复盘　</strong>比较进入与退出侧滑的车速、侧滑角和偏航角速度，解释手刹作用。</p></article><article id="task-08"><small>任务 08　/　日间 · 夕照</small><h3>坡道飞跃</h3><p>通过跳台并在绿色区域着地，控制车辆在场地尽头前停住。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、里程计、动力学、前视</p><p><strong>验收条件　</strong>腾空 &gt; 0.28 s，在绿区触地且未越过场地终线时刹停。</p><p><strong>复盘　</strong>用接地信号和高度标记起跳与落地，解释着地后的控制。</p></article><article id="task-09"><small>任务 09　/　日间 · 夕照</small><h3>自定义挑战</h3><p>自行设计控制程序，按顺序通过青色检查点，避开围挡。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、前视、后视、超声波、雷达、里程计、动力学</p><p><strong>验收条件　</strong>依次进入所有检查点的 2.5 m 半径内，无碰撞、无越界。</p><p><strong>复盘　</strong>交换场地再复测，解释最容易发生碰撞的位置和改善依据。</p></article><article id="task-10"><small>任务 10　/　三圈 · 统一赛况</small><h3>嘉陵杯</h3><p>三圈连续计时。任选一圈由右侧 PIT 进站，青框停稳 2 秒再出站。第二圈跟车，末圈应急停车。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、后视、超声波、雷达、里程计、动力学</p><p><strong>验收条件　</strong>使用前视与雷达，按序过门，无碰撞。进站沿车道停稳，从出口回主路。跟车净距 5–27 m 至少一半时间。主动刹停留 1–8 m。</p><p><strong>复盘　</strong>对照每圈进站耗时、跟车距离和实际制动余距。</p></article></section></main>
+</div>
+<footer><div class="wrap"><span>CARLAB 3.1　 /　 AlphaNull 智能汽车实验室</span><a href="#home">返回顶部 ↑</a></div></footer>
+<dialog aria-label="点击图片或按 Esc 返回"><img alt=""></dialog>
+<script>
+const select = s => document.querySelector(s)
+const sections = [...document.querySelectorAll('main section')]
+const links = [...document.querySelectorAll('aside a')]
+const progress = select('.read')
+function locate(){
+ const current=sections.filter(el=>el.getBoundingClientRect().top<145).at(-1)||sections[0]
+ links.forEach(a=>a.classList.toggle('current',a.hash==='#'+current.id))
+ progress.style.width=Math.max(0,100*window.scrollY/Math.max(1,document.documentElement.scrollHeight-window.innerHeight))+'%'
+}
+addEventListener('scroll',locate,{passive:true})
+addEventListener('resize',locate)
+locate()
+const query=select('#query'), articles=[...document.querySelectorAll('.api article')]
+query.parentElement.hidden=false
+query.oninput=()=>{
+ const terms=query.value.toLowerCase().split(/\s+/)
+ for(const a of articles) a.hidden=!terms.every(t=>a.textContent.toLowerCase().includes(t))
+ select('#matches').textContent=articles.filter(a=>!a.hidden).length+' / '+articles.length
+}
+query.oninput()
+select('#print').onclick=()=>window.print()
+const dialog=select('dialog')
+for(const img of document.querySelectorAll('figure img')){
+ img.tabIndex=0
+ img.title='查看原图'
+ img.onclick=()=>{const view=select('dialog img');view.alt=img.alt;view.src=img.src;dialog.showModal()}
+ img.onkeydown=e=>{if(e.key==='Enter')img.click()}
+}
+dialog.onclick=()=>dialog.close()
+</script>
+</body></html>

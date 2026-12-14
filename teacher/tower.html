@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>CARLAB　/　嘉陵杯 · 赛事控制</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #06121e;
+        color: #e4eff9;
+        font:
+          14px/1.6 'Microsoft YaHei UI',
+          sans-serif;
+        margin: 0;
+        padding: 2vw 3vw;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font: italic 900 32px Arial;
+        letter-spacing: -1px;
+      }
+      h1 i,
+      em {
+        color: #ff7d32;
+      }
+      header,
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      header {
+        justify-content: space-between;
+        border-bottom: 1px solid #284155;
+        padding-bottom: 20px;
+      }
+      nav {
+        margin: 18px 0;
+      }
+      section {
+        display: grid;
+        grid-template-columns: 52fr 48fr;
+        align-items: start;
+        gap: 12px;
+      }
+      article {
+        background: #0c1c2b;
+        border: 1px solid #243a4a;
+        border-radius: 9px;
+        padding: 18px;
+        overflow: hidden;
+      }
+      canvas {
+        width: 100%;
+        display: block;
+      }
+      small {
+        color: #97afc2;
+        font-size: 13px;
+      }
+      button,
+      a {
+        cursor: pointer;
+        border: none;
+        padding: 9px 17px;
+        border-radius: 4px;
+        background: #21374c;
+        text-decoration: none;
+        color: white;
+        font-weight: bold;
+      }
+      button:disabled {
+        opacity: 0.38;
+        cursor: default;
+      }
+      #go {
+        background: #ff7a31;
+        color: #131c21;
+      }
+      b {
+        color: #58edd0;
+      }
+      strong {
+        font: Bold 24px Consolas;
+      }
+      table {
+        overflow-wrap: anywhere;
+        font-size: 13px;
+        border-collapse: collapse;
+        width: 100%;
+      }
+      td,
+      th {
+        text-align: left;
+        border-bottom: 1px solid #213443;
+        padding: 9px 6px;
+      }
+      th {
+        position: sticky;
+        top: 0;
+        background: #102535;
+        color: #9fb4c5;
+      }
+      tr {
+        cursor: pointer;
+      }
+      tr:hover,
+      .on {
+        background: #17413f;
+      }
+      .list {
+        max-height: 58vh;
+        overflow: auto;
+      }
+      #events {
+        max-height: 145px;
+        overflow: auto;
+        margin: 10px 0 0;
+      }
+      #address {
+        color: #9db2c3;
+      }
+      #time {
+        color: #ff955d;
+      }
+      #tip {
+        margin-left: auto;
+      }
+      #empty {
+        padding: 40px;
+        text-align: center;
+        color: #afbfcc;
+      }
+      .details {
+        padding-top: 12px;
+        font:
+          14px/2 Consolas,
+          'Microsoft YaHei UI';
+        color: #bcd5e6;
+      }
+      #screen {
+        margin-left: auto;
+      }
+      footer {
+        padding: 15px 0;
+      }
+      #card {
+        margin-top: 6px;
+      }
+      @media (max-width: 920px) {
+        section {
+          grid-template-columns: 100%;
+        }
+        .list {
+          max-height: 42vh;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <h1><i>///</i> CARLAB</h1>
+        <span>嘉陵杯　 /　 教师观赛台</span>
+      </nav>
+      <div id="address"></div>
+      <div>房间号　<strong id="room">—</strong></div>
+    </header>
+    <nav>
+      <a href="/">← 班级管理</a><button id="go" disabled>统一发车</button><button id="clear">新一场</button
+      ><a href="/table.csv">导出成绩 ↓</a><button id="view">三维观赛 ↗</button><b id="total"></b
+      ><span id="tip">正在连接主机</span><strong id="time"></strong>
+    </nav>
+    <section>
+      <article>
+        <nav>
+          <h2>嘉陵智港</h2>
+          <small>3 圈　·　必停 1 次</small><button id="screen">跟随选手</button>
+        </nav>
+        <canvas id="radar" width="1040" height="805"></canvas>
+        <div class="details" id="card">选择右侧选手查看时间和分段。</div>
+      </article>
+      <article>
+        <h2>即时排名</h2>
+        <small>按有效完赛时间或当前赛道进度排序。点击选手切换视角。</small>
+        <div class="list">
+          <table>
+            <thead>
+              <tr>
+                <th>位次</th>
+                <th>车手</th>
+                <th>圈</th>
+                <th>用时</th>
+                <th>进站</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <p id="empty">等待学生锁定程序并就绪</p>
+        </div>
+        <nav><b>赛道事件</b></nav>
+        <div id="events"></div>
+      </article>
+    </section>
+    <footer>
+      <small>成绩以主机按 120 Hz 复核的仿真时间为准。教师导出包含学号，投影画面仅展示姓名与车号。</small>
+    </footer>
+    <script>
+      const $ = (id) => document.getElementById(id),
+        c = $('radar').getContext('2d')
+      const time = (t) => Math.floor(t / 7200) + ':' + ((t % 7200) / 120).toFixed(3).padStart(6, '0')
+      const pitLabels = ['待进站', '已进站', '停稳', '已出站']
+      let track = [],
+        list = [],
+        chosen = 0,
+        focus = false,
+        lastRoom = '',
+        frame = 0
+      const ws = new WebSocket('ws://' + location.host + '/tower')
+      $('view').onclick = () => window.open('/observer#' + chosen, '_blank', 'noopener')
+      $('go').onclick = () => ws.send('start')
+      $('screen').onclick = () => {
+        focus = !focus
+        $('screen').textContent = focus ? '回到全景' : '跟随选手'
+      }
+      $('clear').onclick = () => {
+        if (!list.length || confirm('当前比赛会结束，已接收的记录保留在教师电脑。确认开启新一场？'))
+          ws.send('reset')
+      }
+      ws.onclose = () => {
+        $('tip').textContent = '主机已断开，请重新启动并刷新'
+        $('go').disabled = true
+      }
+      $('rows').onclick = (e) => {
+        const el = e.target.closest('tr')
+        if (el) chosen = Number(el.dataset.number)
+      }
+      function render() {
+        const driver = list.find((r) => r.number === chosen) || list[0]
+        c.fillStyle = '#081725'
+        c.fillRect(0, 0, 1040, 805)
+        c.save()
+        const scale = focus && driver ? 7.5 : 2.6
+        c.translate(520, 402)
+        c.scale(scale, scale)
+        if (focus && driver) c.translate(-driver.pose.x, -driver.pose.z)
+        c.strokeStyle = '#142a3b'
+        c.lineWidth = 0.48
+        c.beginPath()
+        for (let i = -400; i < 401; i += 16) {
+          c.moveTo(i, -400)
+          c.lineTo(i, 400)
+          c.moveTo(-400, i)
+          c.lineTo(400, i)
+        }
+        c.stroke()
+        c.strokeStyle = '#526f81'
+        c.lineWidth = 12
+        c.beginPath()
+        for (const [x, z] of track) c.lineTo(x, z)
+        c.stroke()
+        c.strokeStyle = '#b3cecb'
+        c.lineWidth = 0.85
+        c.stroke()
+        c.fillStyle = '#147679'
+        c.fillRect(-78, 118, 176, 13)
+        c.fillStyle = '#7cffd6'
+        c.fillRect(10, 122.4, 12, 5.2)
+        c.font = 'bold 6px Arial'
+        c.fillText('PIT', -27, 127)
+        c.fillText('START', -117, 99)
+        c.fillStyle = '#ff974b'
+        c.fillRect(-106, 105, 2, 14)
+        for (const r of [...list].reverse()) {
+          c.save()
+          c.translate(r.pose.x, r.pose.z)
+          const active = driver === r
+          c.fillStyle = active ? '#ff853c' : r.live ? '#58ecd1' : '#b7bdc1'
+          c.beginPath()
+          c.arc(0, 0, (active ? 17 : 12) / scale, 0, Math.PI * 2)
+          c.fill()
+          c.fillStyle = '#091623'
+          c.textAlign = 'center'
+          c.font = 'bold ' + (active ? 20 : 15) / scale + 'px Arial'
+          c.fillText(r.number, 0, (active ? 7 : 5) / scale)
+          if (active) {
+            c.fillStyle = '#fff'
+            c.font = 'bold ' + 18 / scale + 'px Microsoft YaHei'
+            c.fillText(r.name, 0, -24 / scale)
+          }
+          c.restore()
+        }
+        c.restore()
+        if (driver) {
+          const laps = driver.laps.map((t, i) => 'L' + (i + 1) + ' ' + time(t - (driver.laps[i - 1] || 0)))
+          const sectors = driver.sectors.map(
+            (t, i) => 'S' + ((i % 4) + 1) + ' ' + time(t - (driver.sectors[i - 1] || 0)),
+          )
+          $('card').textContent =
+            '#' +
+            driver.number +
+            ' ' +
+            driver.name +
+            '　' +
+            Math.round(driver.pose.speed * 3.6) +
+            ' km/h　 本圈 ' +
+            time(driver.steps - (driver.laps[driver.lap - 2] || 0)) +
+            '　' +
+            laps.join('　') +
+            '　|　' +
+            sectors.slice(-4).join('　')
+        } else $('card').textContent = '等待参赛车辆'
+        if (frame++ % 3 === 0 || !list.length) {
+          $('rows').innerHTML = list
+            .map(
+              (r) =>
+                '<tr data-number="' +
+                r.number +
+                '" class="' +
+                (r === driver ? 'on' : '') +
+                '"><td>' +
+                r.rank +
+                '</td><td>#' +
+                r.number +
+                ' ' +
+                r.name +
+                '</td><td>' +
+                r.lap +
+                '/3</td><td>' +
+                time(r.steps) +
+                '</td><td>' +
+                pitLabels[r.pit] +
+                '</td><td>' +
+                r.status +
+                '</td></tr>',
+            )
+            .join('')
+          $('events').innerHTML = list
+            .flatMap((r) => r.events.map((t) => [r.number, t]))
+            .sort((a, b) => parseFloat(b[1]) - parseFloat(a[1]))
+            .slice(0, 35)
+            .map(([n, t]) => '<p><b>#' + n + '</b>　' + t + '</p>')
+            .join('')
+          $('empty').hidden = !!list.length
+        }
+      }
+      ws.onmessage = (e) => {
+        const d = JSON.parse(e.data)
+        if (d.kind === 'track') {
+          track = d.route
+          $('address').textContent = '学生连接　' + d.hosts.join(' / ') + '　端口 ' + d.port
+          return
+        }
+        list = d.list
+        if (lastRoom !== d.room) {
+          chosen = 0
+          lastRoom = d.room
+          focus = false
+          $('screen').textContent = '跟随选手'
+        }
+        $('room').textContent = d.room
+        $('total').textContent = list.filter((r) => r.live).length + ' 在场　/　' + list.length + ' 入场'
+        $('go').disabled = !!d.start || !list.some((r) => r.live)
+        $('tip').textContent = d.start
+          ? d.now < d.start
+            ? '发车倒计时'
+            : list.some((r) => r.live)
+              ? '比赛进行中'
+              : '本场已结束'
+          : '等待发车'
+        $('time').textContent = d.start && d.now < d.start ? Math.ceil((d.start - d.now) / 1000) : ''
+        render()
+      }
+    </script>
+  </body>
+</html>

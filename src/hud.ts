@@ -1,5 +1,6 @@
 import { names, area, route, starts, Point, Layout, zoneRects, cones } from './track'
 import { Simulation, Command, spawn } from './sim'
+import { PortSim, route as dockRoute, gates, spot } from './circuit'
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
   (document.getElementById(id) ?? document.querySelector('#bench [data-act="' + id + '"]')) as T
 export const show = (id: string, visible: boolean) => ($(id).hidden = !visible)
@@ -31,8 +32,8 @@ const tools = [
 ]
 export function initHud() {
   $('ui').innerHTML = `<div id="hud">
- <div id="brand"><b class="logo"><i class="bars"></i>CARLAB</b><span>嘉陵折岸</span></div>
- <nav class="glass" id="tools">${tools.map(([id, txt, key, path]) => button(id, ico(path) + '<span class="caption">' + txt + '</span>' + (key ? code(key) : ''))).join('')}</nav>
+ <div id="brand"><b class="logo"><i class="bars"></i>CARLAB</b><span>山地试验园</span></div>
+ <nav class="glass" id="tools">${tools.map(([id, txt, key, path]) => button(id, ico(path) + '<span class="caption">' + txt + '</span>' + (key ? code(key) : ''))).join('')}<button data-act="board:-1" class="medal">计时榜</button><button id="classBtn" data-act="campus">班级</button><button id="accountBtn" data-act="account">档案</button></nav>
  <div class="glass" id="order"></div>
  <div id="mini"><canvas class="interactive" id="radar" data-act="map" width="340" height="340"></canvas><span id="place"></span></div>
  <div id="dial"><canvas id="speed" width="420" height="380"></canvas><span id="carTag"></span></div>
@@ -40,7 +41,7 @@ export function initHud() {
  <div id="notice" hidden></div>
  <div id="sensorHud" class="glass" hidden><div class="row spread"><b id="sensorTitle">前视相机</b><small id="channel">CAM　01</small></div><canvas id="cam" width="224" height="126"></canvas><div class="row spread" id="reading"></div></div>
  <div id="leadTag" class="glass" hidden></div></div>
- <aside id="bench" hidden></aside><div id="overlay" class="interactive" hidden></div>`
+ <div id="lounge" hidden></div><aside id="bench" hidden></aside><div id="overlay" class="interactive" hidden></div>`
 }
 let timer = 0
 export function note(text: string, ms = 2600) {
@@ -113,7 +114,8 @@ export function gauge(sim: Simulation, cmd: Command, cam: string) {
   c.font = '900 37px Arial'
   c.fillText(cmd.brake ? 'B' : v < 0.4 ? 'N' : sim.p.speed < 0 ? 'R' : 'D', 0, 132)
   c.restore()
-  $('place').textContent = sim.p.z > 119 && sim.p.x > -68 ? '操控场' : area(sim.s)
+  $('place').textContent =
+    sim instanceof PortSim ? '嘉陵智港' : sim.p.z > 119 && sim.p.x > -68 ? '操控场' : area(sim.s)
   $('carTag').textContent = names[sim.id] + '　/　' + cam
 }
 export function drawRoute(
@@ -123,10 +125,11 @@ export function drawRoute(
   full = false,
   trail: Point[] = [],
   target = -1,
+  dock = false,
 ) {
   const w = c.canvas.width,
     h = c.canvas.height,
-    scale = full ? w / 370 : 2.46
+    scale = full ? w / (dock ? 410 : 370) : 2.46
   c.clearRect(0, 0, w, h)
   c.save()
   c.translate(w / 2, h / 2)
@@ -141,7 +144,7 @@ export function drawRoute(
   if (!full) {
     c.rotate(-yaw)
     c.translate(-p.x, -p.z)
-  } else c.translate(13, -7)
+  } else if (!dock) c.translate(13, -7)
   c.lineWidth = 0.45
   c.strokeStyle = '#284250'
   for (let x = -200; x <= 200; x += 20) {
@@ -152,17 +155,19 @@ export function drawRoute(
     c.lineTo(200, x)
     c.stroke()
   }
-  c.fillStyle = '#24607799'
-  c.beginPath()
-  c.moveTo(195, -73)
-  c.lineTo(-25, -48)
-  c.lineTo(-45, -14)
-  c.lineTo(-32, 31)
-  c.lineTo(20, 62)
-  c.lineTo(195, 54)
-  c.fill()
-  c.fillStyle = '#486171'
-  for (const [x, X, z, Z] of zoneRects) c.fillRect(x, z, X - x, Z - z)
+  if (!dock) {
+    c.fillStyle = '#24607799'
+    c.beginPath()
+    c.moveTo(195, -73)
+    c.lineTo(-25, -48)
+    c.lineTo(-45, -14)
+    c.lineTo(-32, 31)
+    c.lineTo(20, 62)
+    c.lineTo(195, 54)
+    c.fill()
+    c.fillStyle = '#486171'
+    for (const [x, X, z, Z] of zoneRects) c.fillRect(x, z, X - x, Z - z)
+  }
   function path(a: Point[], color: string, line: number) {
     c.beginPath()
     for (const q of a) c.lineTo(q.x, q.z)
@@ -170,37 +175,69 @@ export function drawRoute(
     c.lineWidth = line
     c.stroke()
   }
-  path(route, '#688091', 11)
-  path(route, '#91b1bd', 1)
-  path(route.slice(612, 735), '#f46836', 3)
-  if (target >= 0) path(route.slice(starts[target], starts[target] + 72), '#4bf4d7', 2.4)
-  if (trail.length) path(trail, '#ffcc65', 2)
-  for (let i = 0; i < 8; i++) {
-    const q = spawn(i)
-    c.beginPath()
-    c.fillStyle = i === target ? '#f87a2e' : '#dce8ed'
-    c.arc(q.x, q.z, full ? 6 : 2.9, 0, Math.PI * 2)
-    c.fill()
-    if (full) {
-      c.fillStyle = '#05161f'
-      c.font = 'bold 6px Arial'
-      c.textAlign = 'center'
-      c.fillText(num(i), q.x, q.z + 2.1)
+  if (dock) {
+    path(dockRoute, '#69909c', 11)
+    path(dockRoute, '#bfd9df', 1)
+    if (trail.length) path(trail, '#ffcc65', 2)
+    c.fillStyle = '#3ad9c3'
+    c.fillRect(-78, 117, 176, 11)
+    for (const [i, g] of gates.entries()) {
+      const v = spot(g).p
+      c.fillStyle = i === 3 ? '#ff7621' : '#dcefed'
+      c.beginPath()
+      c.arc(v.x, v.z, 5.5, 0, Math.PI * 2)
+      c.fill()
+      if (full) {
+        c.font = 'bold 9px Microsoft YaHei'
+        c.fillText(i === 3 ? '起点 / 终点' : 'S' + (i + 1), v.x - 12, v.z - 11)
+      }
     }
-  }
-  if (full) {
-    c.fillStyle = '#aac5d8'
-    c.font = 'bold 7px Microsoft YaHei'
-    for (const [label, x, z] of [
-      ['云杉校道', -154, -20],
-      ['赤梁桥', 132, 7],
-      ['嘉　陵　江', 32, 8],
-      ['施工路', -56, -155],
-      ['观江台', 26, -155],
-      ['操控场', 0, 148],
-      ['橙门车库', -99, 161],
-    ] as const)
-      c.fillText(label, x, z)
+    if (full) {
+      c.fillStyle = '#96b7c9'
+      c.font = 'bold 9px Microsoft YaHei'
+      for (const [x, z, t] of [
+        [-24, 146, 'PIT  /  进站区'],
+        [-10, -121, '高台施工区'],
+        [-149, 0, '制动直道'],
+        [97, 12, '高架'],
+        [-99, -54, '峡湾弯道'],
+        [-37, 16, '嘉　陵　智　港'],
+      ] as const)
+        c.fillText(t, x, z)
+    }
+  } else {
+    path(route, '#688091', 11)
+    path(route, '#91b1bd', 1)
+    path(route.slice(612, 735), '#f46836', 3)
+    if (target >= 0) path(route.slice(starts[target], starts[target] + 72), '#4bf4d7', 2.4)
+    if (trail.length) path(trail, '#ffcc65', 2)
+    for (let i = 0; i < 8; i++) {
+      const q = spawn(i)
+      c.beginPath()
+      c.fillStyle = i === target ? '#f87a2e' : '#dce8ed'
+      c.arc(q.x, q.z, full ? 6 : 2.9, 0, Math.PI * 2)
+      c.fill()
+      if (full) {
+        c.fillStyle = '#05161f'
+        c.font = 'bold 6px Arial'
+        c.textAlign = 'center'
+        c.fillText(num(i), q.x, q.z + 2.1)
+      }
+    }
+    if (full) {
+      c.fillStyle = '#aac5d8'
+      c.font = 'bold 7px Microsoft YaHei'
+      for (const [label, x, z] of [
+        ['云杉校道', -154, -20],
+        ['赤梁桥', 132, 7],
+        ['嘉　陵　江', 32, 8],
+        ['施工路', -56, -155],
+        ['观江台', 26, -155],
+        ['操控场', 0, 148],
+        ['橙门车库', -99, 161],
+      ] as const)
+        c.fillText(label, x, z)
+    }
   }
   c.translate(p.x, p.z)
   c.rotate(yaw)
