@@ -132,7 +132,7 @@ export function mount() {
  <b class="logo"><i class="bars"></i>CARLAB</b><strong id="assignment"></strong>
  <select id="variant" aria-label="任务工况"></select>
  <div id="challengeClock" hidden role="timer" aria-label="键盘驾驶剩余时间" title="进入任务后计时 20 分钟。编辑、暂停、重跑和复位均计时。"><span>剩余</span><b id="countdown">20:00</b></div>
- <span class="space"></span><span id="pyState" class="dot">加载 Python</span>
+ <button id="jlSwap" data-act="jlSwap" hidden>换牌重试</button><button data-act="jlHome" id="playButton" hidden>赛道与总榜</button><button data-act="jlLens" id="labButton" hidden>读牌实验室</button><span class="space"></span><span id="pyState" class="dot">加载 Python</span>
  ${b('versions', '版本') + b('manual', '接口手册') + b('records', '实训报告') + b('map', '任务') + b('exit', '退出')}
  </header>
  <div id="livebar" class="bar"><span id="focusFlag"></span><span class="space"></span>${b('camera', '视角') + b('expand', '放大')}</div>
@@ -203,11 +203,16 @@ export function manual() {
 export function setup(i: number, trial: boolean, version: number, doc: string) {
   stage = i
   show('cupJoin', i === 9)
+  show('jlSwap', i === 10 && trial)
+  show('playButton', i === 10)
+  show('labButton', i === 10 && trial)
+  document.body.classList.toggle('jlmode', i === 10)
   source = 'front'
   output = chart = ''
   $('assignment').textContent = num(stage) + '　' + tasks[i]
   variant().innerHTML = variants[i].map((x, j) => `<option value="${j}">${x}</option>`).join('')
   variant().value = String(version)
+  if (i === 10) variant().options[0].textContent = trial ? '单圈练习' : '正式三圈'
   variant().disabled = !trial
   $('mode').textContent = trial ? '自由练习' : '正式计时'
   $('mission').textContent = tasks[i]
@@ -337,12 +342,13 @@ export function controls(mode: string) {
     busy = running || paused || starting
   editor.dispatch({ effects: lock.reconfigure(EditorState.readOnly.of(busy)) })
   for (const k of ['starter', 'importPy', 'run']) el(k).disabled = busy
-  el('pause').disabled = !running && !paused
+  el('pause').disabled = (!running && !paused) || (stage === 10 && el('mode').textContent === '正式计时')
   el('pause').textContent = paused ? '继续' : '暂停'
-  el('step').disabled = running || starting
+  el('step').disabled = running || starting || (stage === 10 && el('mode').textContent === '正式计时')
   el('stop').disabled = !busy
   variant().disabled = busy || el('mode').textContent === '正式计时'
-  el('traceEnabled').disabled = busy
+  el('traceEnabled').disabled = busy || (stage === 10 && el('mode').textContent === '正式计时')
+  el('traceEnabled').closest('label')!.hidden = stage === 10 && el('mode').textContent === '正式计时'
   $('runStatus').textContent =
     (
       {

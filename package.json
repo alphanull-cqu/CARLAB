@@ -1,14 +1,17 @@
 {
   "name": "carlab-jialing",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "CARLAB · 智能汽车 Python 编程仿真实训平台",
   "scripts": {
     "test": "tsc --noEmit && tsx qa/verify.ts",
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node teacher/build.mjs",
+    "build": "tsc --noEmit && vite build && node teacher/build.mjs && node league/build.mjs",
     "preview": "vite preview",
     "manual": "tsx qa/handbook.ts",
     "package:windows": "node qa/windows.mjs",
+    "league": "node league/bin/league.cjs",
+    "league:build": "node league/build.mjs",
+    "test:league": "node --import tsx qa/league.mjs",
     "teacher": "node teacher/bin/room.cjs --lan"
   },
   "type": "module",

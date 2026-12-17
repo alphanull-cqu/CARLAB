@@ -1,3 +1,6 @@
+import { ChallengeSim, challenge, season } from './challenge'
+import { weights, practice, rotateFaces, lens } from './lens'
+import { paddock, ranking, teacher, pb, enqueue, settlement } from './paddock'
 import './style.css'
 import * as studio from './studio'
 import { pref, getText, setText, log, editor } from './studio'
@@ -55,6 +58,19 @@ const view = createView(world)
 const sound = new AudioBus()
 studio.mount()
 const variantInput = studio.variant()
+const mini = document.createElement('canvas')
+mini.id = 'playMap'
+mini.width = mini.height = 300
+mini.hidden = true
+$('bench').append(mini)
+let feed = '',
+  feedTime = 0
+const signal = (s: string) => {
+  feed = s
+  feedTime = clock + 3
+  log(s)
+  sound.cue(s.includes('+5.000') ? 255 : 920)
+}
 const keys = new Set<string>()
 const strip = document.createElement('div')
 const live = document.createElement('div')
@@ -98,6 +114,8 @@ let v = 0,
   folded = false,
   oldKeys = '',
   lastHint = -1
+let lockedWeights = ''
+const formal = () => stage === challenge && !trial
 let program = '',
   py: Python | undefined,
   epoch = 0,
@@ -158,7 +176,7 @@ const room = new Classroom(() => {
         )
       : ''
 })
-const unlocked = (i: number) => i < 8 || completed.length === 6
+const unlocked = (i: number) => i === challenge || i < 8 || completed.length === 6
 const canDrive = (id: number) =>
   id === 0 || (id === 1 && completed.includes(2)) || (id === 2 && completed.length === 6)
 const next = () => [0, 1, 2, 3, 4, 5].find((i) => !completed.includes(i)) ?? 8
@@ -276,14 +294,23 @@ function warm() {
       if (worker !== py) return
       $('pyState').textContent = data.kind === 'ready' ? 'CPython 3.13' : '加载失败'
       if (data.text) log(data.text, true)
+      if (data.kind !== 'ready') {
+        worker.close()
+        py = undefined
+      }
     })
     .catch((e) => {
       if (worker === py) {
+        worker.close()
+        py = undefined
         $('pyState').textContent = '加载失败'
         log(e.message, true)
       }
     })
 }
+window.addEventListener('online', () => {
+  if (stage >= 0 && !busy && !py) warm()
+})
 function resetControl() {
   ++epoch
   if (py && busy) {
@@ -324,6 +351,8 @@ function fit() {
 }
 function useSim(s: Simulation) {
   sim = s
+  mini.hidden = !(sim instanceof ChallengeSim)
+  view.signs(sim instanceof ChallengeSim ? sim.faces : undefined)
   view.layout(s.blocks, s.stage === 8 ? [custom.points[1]] : [])
   view.model(
     sim.id,
@@ -422,8 +451,13 @@ function resetTask() {
   strip.hidden = true
   beginChallenge()
   resetControl()
+  feedTime = 0
   useSim(
-    stage === 9 ? new PortSim(false, trial ? car : 0) : new Simulation(stage, v, trial ? car : 0, custom),
+    stage === challenge
+      ? new ChallengeSim(trial ? { ...practice } : undefined)
+      : stage === 9
+        ? new PortSim(false, trial ? car : 0)
+        : new Simulation(stage, v, trial ? car : 0, custom),
   )
   ticks = []
   frames = []
@@ -432,14 +466,33 @@ function resetTask() {
   preview()
   warm()
 }
-function openTask(i: number, practice = false, version = 0) {
+async function startDuel(rehearse = true, menu = false) {
+  if (!vault.active || busy || portLoading || finishing) return
+  if (stage !== challenge) {
+    if (stage >= 0) quit()
+    portLoading = true
+    try {
+      await view.usePort(true, true)
+    } finally {
+      portLoading = false
+    }
+  }
+  openTask(challenge, rehearse, 0, true)
+  if (menu && sim instanceof ChallengeSim) paddock(sim)
+}
+function openTask(i: number, practice = false, version = 0, prepared = false) {
+  if (i === challenge && !prepared) {
+    void startDuel(practice)
+    return
+  }
+  if (stage === challenge && i !== challenge) quit()
   if (!Number.isInteger(i) || !tasks[i] || !Number.isInteger(version) || !variants[i][version]) return
   if (!vault.active || finishing || !unlocked(i) || portLoading || cup) return
-  if (inPort !== (i === 9)) {
+  if (i !== challenge && inPort !== (i === 9)) {
     void travelTo(i === 9).then(() => openTask(i, practice, version))
     return
   }
-  if (home.lounge && inPort) void view.usePort(true)
+  if (home.lounge && inPort && i !== challenge) void view.usePort(true)
   home.closeMenu()
   const classroomClock = i === 0 && (!practice || read('clock', false))
   if (i !== 0 || !classroomClock || autoClock !== classroomClock) cancelChallenge()
@@ -451,7 +504,7 @@ function openTask(i: number, practice = false, version = 0) {
   dismiss()
   resetControl()
   stage = i
-  save('recent', i)
+  if (i !== challenge) save('recent', i)
   trial = practice || (i >= 6 && i < 9)
   v = trial ? version : (legs[i]?.[0] ?? 0)
   batch = false
@@ -460,7 +513,10 @@ function openTask(i: number, practice = false, version = 0) {
   studio.setup(i, trial, v, read(pref(i), ''))
   bench(true)
   resetTask()
-  if (stage === 9) log('嘉陵智港 · ' + lapLength + ' m × 3 圈。全程由 Python 驾驶，须读取相机及雷达。')
+  if (stage === challenge) {
+    log(trial ? '单圈练习 · 可在读牌实验室换牌' : '正式三圈 · 巡山 01 · 锁定程序与模型')
+    if (!getText().trim()) setText(skeleton)
+  } else if (stage === 9) log('嘉陵智港 · ' + lapLength + ' m × 3 圈。全程由 Python 驾驶，须读取相机及雷达。')
   else if (!trial)
     log(
       '正式计时 · 巡山 01 · ' +
@@ -470,6 +526,10 @@ function openTask(i: number, practice = false, version = 0) {
 }
 function quit(goTo?: number) {
   cancelChallenge()
+  if (stage === challenge) {
+    document.body.classList.remove('jlmode', 'racing')
+    void view.usePort(inPort)
+  }
   view.shadowCar(undefined, 0)
   strip.hidden = true
   ranked = false
@@ -486,7 +546,7 @@ function quit(goTo?: number) {
     s.p = spawn(goTo, 0, custom)
     s.s = starts[goTo]
     s.origin = { ...s.p }
-  } else if (!trial && stage >= 0 && sim.success) {
+  } else if (!trial && stage >= 0 && stage !== challenge && sim.success) {
     s = new Simulation(-1, 0, car)
     s.p = { ...sim.p, speed: 0, steer: 0, acc: 0 }
     s.s = sim.s
@@ -543,7 +603,7 @@ function terminal(out: Output, frame = -1) {
   return true
 }
 async function run(single = false, continuation = false, grid?: ReturnType<typeof address>) {
-  if (stage < 0 || busy || finishing || cup) return
+  if (stage < 0 || busy || finishing || cup || (formal() && single)) return
   const code = continuation ? program : getText()
   if (!code.trim()) {
     log('请先编写 main.py，或插入空循环骨架。')
@@ -574,6 +634,8 @@ async function run(single = false, continuation = false, grid?: ReturnType<typeo
   busy = true
   one = single
   program = code
+  lockedWeights = stage === challenge ? weights() : ''
+  if (formal()) document.body.classList.add('racing')
   status('starting')
   if (grid) {
     cup = new RaceConnection(grid, (reason) => {
@@ -589,7 +651,12 @@ async function run(single = false, continuation = false, grid?: ReturnType<typeo
     const previousId = best[stage]?.runs.find((r) => r.variant === v)?.uid
     if (previousId && sim.id === 0) previous = await vault.getReport(previousId)
     if (id !== epoch) return
-    const out = await py!.start(program, devices[stage], !cup && studio.tracing())
+    const out = await py!.start(
+      program,
+      devices[stage],
+      !cup && !formal() && studio.tracing(),
+      lockedWeights || undefined,
+    )
     if (id !== epoch || terminal(out)) return
     opened = out.opened
     if (cup) {
@@ -613,7 +680,7 @@ function unrank() {
   note('本次转为练习 · 重跑恢复正式计时')
 }
 function togglePause() {
-  if (cup) return
+  if (cup || formal()) return
   if (state === 'paused') {
     keys.clear()
     one = false
@@ -674,6 +741,7 @@ function order() {
       (folded
         ? ''
         : '<p>自选一圈进站，挑战高架弯道、交通跟车与应急制动。</p>' +
+          btn('jlStart', '挑战老师') +
           btn('try:9', '编程试车') +
           btn('task:9', '三圈计时　E', 'primary') +
           btn('map', '赛道详情　M'))
@@ -723,7 +791,8 @@ function progress() {
 }
 let calculating = false
 function control() {
-  if (state !== 'running' || calculating || pending || remaining || isModal()) return
+  if (finishing || sim.status || state !== 'running' || calculating || pending || remaining || isModal())
+    return
   const id = epoch,
     dev = devices[stage]
   const cameras = opened.filter((n) => dev.includes(n) && (n === 'front' || n === 'rear'))
@@ -811,7 +880,7 @@ function commit() {
     return
   }
   const breakAt = studio.breakpoint()
-  if (!cup && breakAt && t.executed.includes(breakAt)) {
+  if (!cup && !formal() && breakAt && t.executed.includes(breakAt)) {
     one = true
     studio.jump(breakAt)
     log('断点 · 第 ' + breakAt + ' 行已执行，本周期 #' + t.input.frame + ' 结束')
@@ -830,9 +899,19 @@ async function finish() {
   if (stage === 0) cancelChallenge()
   archiveScope = vault.owner()
   const record = (lastReport = report(sim, program, !ranked, ticks, frames))
+  if (sim instanceof ChallengeSim) {
+    record.challenge = sim.score()
+    if (lockedWeights) record.modelHash = await vault.digest(lockedWeights)
+    if (getText() !== program || weights() !== lockedWeights) {
+      ranked = false
+      sim.success = record.success = false
+      sim.status = record.message = '程序或模型已更换，本场无效'
+    }
+    record.trial = !ranked
+  }
   record.splits = splits.slice()
   if (ranked) {
-    record.rules = stage === 9 ? 'PORT-01.1' : rules
+    record.rules = stage === challenge ? season : stage === 9 ? 'PORT-01.1' : rules
     record.attempt = attempt
   }
   if (sim instanceof PortSim)
@@ -870,6 +949,17 @@ async function finish() {
     stored = false
   }
   status('done')
+  if (sim instanceof ChallengeSim) {
+    document.body.classList.remove('racing')
+    const valid = ranked && stored && sim.success
+    if (valid) enqueue(record.uid!)
+    sound.tone(sim.success)
+    log(sim.status, !sim.success)
+    settlement(sim, stored, await pb(), valid ? attempt : undefined)
+    finishing = false
+    warm()
+    return
+  }
   const confirmed = !network || (network.receipt?.ok && network.receipt.steps === sim.steps)
   log(sim.status, !sim.success)
   sound.tone(!!(sim.success && confirmed))
@@ -1028,6 +1118,7 @@ function portMap() {
       '<div class="card"><strong>每场至少进站一次</strong><p>自选一圈进入起点后右侧 PIT 通道，在青色 P01 框内沿车道方向停稳 2 秒，从隔离带末端驶回主路。进站时间计入成绩。</p></div>' +
       '<p>首圈熟悉高架与施工路段。第二圈施工布局镜像，过 S2 后跟随交通车，5–27 米车距保持至少一半时间。末圈 S3 附近遇前车制动，主动刹停并保留 1–8 米余距，停稳后继续。</p>' +
       '<div class="row wrap">' +
+      btn('jlStart', '挑战老师') +
       btn('task:9', '三圈计时', 'primary') +
       btn('try:9', '编程试车') +
       btn('travel:0', '回发车位') +
@@ -1211,6 +1302,19 @@ function detail(r: Report) {
       str(r.version) +
       '</small></div>' +
       metrics(r) +
+      (r.challenge
+        ? '<details><summary>选线、罚时与模型版本</summary><p>' +
+          r.challenge.branches
+            .map((leg, i) => 'L' + (i + 1) + ' · ' + str(leg.path) + '  ' + stamp(leg.steps))
+            .join('　') +
+          '</p><p>' +
+          r.challenge.penalties
+            .map((p) => 'L' + p.lap + '　' + stamp(p.at) + '　' + str(p.reason) + ' +5 s')
+            .join('<br>') +
+          '</p><p>模型 SHA-256　' +
+          str(r.modelHash || '未装载') +
+          '</p></details>'
+        : '') +
       (r.cup
         ? '<details><summary>比赛事件 · ' +
           r.cup.laps.length +
@@ -1238,7 +1342,15 @@ function detail(r: Report) {
       r.studentNo === vault.active?.no
         ? btn('campusSend:' + r.attempt, '提交到班级', 'live')
         : '') +
-      (archiveScope === vault.owner() && room.online.some((l) => l.student)
+      (archiveScope === vault.owner() &&
+      r.challenge &&
+      r.rules === season &&
+      r.success &&
+      !r.trial &&
+      r.attempt
+        ? btn('jlResend:' + r.uid, '补交跨班榜')
+        : '') +
+      (archiveScope === vault.owner() && r.stage !== challenge && room.online.some((l) => l.student)
         ? btn('submit:' + r.uid, '提交教师', 'live')
         : '') +
       '</div></div></div></div>',
@@ -1270,7 +1382,8 @@ function detail(r: Report) {
       true,
       r.ticks.slice(0, j + 1).map((q) => q.vehicle),
       -1,
-      r.stage === 9,
+      r.stage >= 9,
+      r.stage === challenge,
     )
     $('moment').textContent = fmt(t.t) + ' / ' + fmt(r.stats.time) + ' s'
 
@@ -1444,10 +1557,11 @@ async function restoreCode(i: number, code: string, variant: number) {
     note('六项挑战通过后可继续')
     return
   }
-  if (inPort !== (i === 9)) await travelTo(i === 9)
+  if (i === challenge) await startDuel(true)
+  else if (inPort !== (i === 9)) await travelTo(i === 9)
   const prior = read(pref(i), '')
   if (prior !== code) review.retain(i, prior)
-  openTask(i, true, variant)
+  if (i !== challenge) openTask(i, true, variant)
   setText(code)
   log('已从历史版本恢复。原草稿保存在「版本」中。')
 }
@@ -1456,8 +1570,40 @@ async function handle(name: string) {
     i = Number(key)
   if (finishing) return
   if (portLoading) return
-  if (cup && !['stop', 'camera', 'expand', 'tab', 'clear', 'freeze', 'snapshot'].includes(action)) {
+  if (
+    (cup || (formal() && busy)) &&
+    !['stop', 'camera', 'expand', 'tab', 'clear', 'freeze', 'snapshot'].includes(action)
+  ) {
     note('比赛已锁定，停止将退出本场。')
+    return
+  }
+  if (action.startsWith('jl')) {
+    if (busy) {
+      note('请先停止本次运行')
+      return
+    }
+    if (action === 'jlResend') {
+      const row = (await vault.entries()).find((r) => r.uid === key)
+      if (!row?.challenge || row.rules !== season || !row.success || row.trial || !row.attempt)
+        throw Error('仅可补交本档案已通过复核的完整正式记录')
+      enqueue(key)
+      ranking()
+      return
+    }
+    if (action === 'jlStart') {
+      if (!vault.active) await home.menuAction('continue', 0, validLayout, enter)
+      await startDuel(true, true)
+    } else if (action === 'jlPractice' || action === 'jlRace') await startDuel(action === 'jlPractice')
+    else if (sim instanceof ChallengeSim) {
+      if (action === 'jlLens') lens(view, sim, () => void startDuel(true))
+      if (action === 'jlHome') paddock(sim)
+      if (action === 'jlBoard') ranking()
+      if (action === 'jlSwap' && trial) {
+        rotateFaces()
+        await startDuel(true)
+        await run()
+      }
+    }
     return
   }
   if (action === 'cup' && stage === 9) {
@@ -1650,7 +1796,10 @@ async function handle(name: string) {
     await run()
   }
 
-  if (action === 'map') map()
+  if (action === 'map') {
+    if (sim instanceof ChallengeSim) paddock(sim)
+    else map()
+  }
 
   if (action === 'drive' && canDrive(i)) {
     if (inPort) await view.usePort(true)
@@ -1926,7 +2075,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (stage >= 0) {
-    if (cup) return
+    if (cup || (formal() && busy)) return
     if (e.key === 'Escape') {
       if (document.body.classList.contains('coding')) studio.focusEditor(false)
       else if (!$('handbook').hidden) show('handbook', false)
@@ -2066,7 +2215,24 @@ function stepGame(delta: number) {
   while (remaining > 0 && (accumulator >= dt || one)) {
     const phase = sim.phase,
       blocks = sim.blocks
+    const lap = sim instanceof ChallengeSim ? sim.lap : 0
+    const gates = sim instanceof ChallengeSim ? sim.splits.length : 0
     sim.step(command)
+    if (sim instanceof ChallengeSim) {
+      if (lap !== sim.lap) view.signs(sim.faces)
+      if (sim.message) signal(sim.message)
+      if (gates !== sim.splits.length) {
+        const mark = teacher()?.splits[gates]
+        signal(
+          'L' +
+            lap +
+            ' · S' +
+            ((gates % 4) + 1) +
+            '　' +
+            (mark ? difference(sim.final - mark) : '等待老师发车'),
+        )
+      }
+    }
     if (blocks !== sim.blocks) view.layout(sim.blocks)
     if (stage < 6) {
       const n = splits.length
@@ -2090,11 +2256,32 @@ function freeCam() {
   $('reading').textContent = '224 × 126　/　B 切换视角'
 }
 function roadHud() {
-  strip.hidden = (stage >= 6 && stage !== 9) || state === 'done' || state === 'ready' || state === 'stopped'
+  strip.hidden =
+    (stage >= 6 && stage !== 9 && stage !== challenge) ||
+    state === 'done' ||
+    state === 'ready' ||
+    state === 'stopped'
   if (!strip.hidden) {
     const n = splits.length - 1,
       diff = previous?.splits?.[n]
-    if (sim instanceof PortSim) {
+    if (sim instanceof ChallengeSim) {
+      strip.innerHTML =
+        '<b>L' +
+        sim.lap +
+        '/' +
+        (trial ? 1 : 3) +
+        '</b><span>' +
+        stamp(sim.final) +
+        '</span><span>+' +
+        sim.penalties.length * 5 +
+        ' s</span><b class="cyan">' +
+        (clock < feedTime
+          ? str(feed)
+          : sim.steps < sim.boostUntil
+            ? 'BOOST'
+            : (sim.branch || 'S' + ((sim.splits.length % 4) + 1)) + ' · ' + sim.drifts.length * 100 + ' 分') +
+        '</b>'
+    } else if (sim instanceof PortSim) {
       const start = sim.laps.at(-1) ?? 0
       strip.innerHTML =
         '<b>L' +
@@ -2186,6 +2373,7 @@ function frame(now: number) {
     if (stage >= 0) {
       show('sensorHud', false)
       roadHud()
+      if (sim instanceof ChallengeSim) drawRoute(ctx('playMap'), sim.p, sim.p.yaw, true, [], -1, true, true)
       if (state === 'ready' && clock > previewAt) {
         previewAt = clock + 0.17
         preview()

@@ -1,0 +1,97 @@
+.playboard {
+  color: #d9ebf4;
+  font:
+    15px/1.55 'Microsoft YaHei',
+    sans-serif;
+}
+.playboard .plhead,
+.playboard .plstats {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.playboard .plstats {
+  margin: 16px 0;
+  background: #122838;
+  padding: 14px 20px;
+  color: #9ab6c8;
+  border-radius: 6px;
+  border-left: 3px solid #41dfc7;
+  font-size: 0.9em;
+}
+.playboard strong {
+  display: block;
+  color: white;
+  font:
+    700 1.32em/1.6 Consolas,
+    'Microsoft YaHei',
+    sans-serif;
+}
+.playboard .plhead b {
+  letter-spacing: 0.1em;
+  color: #50e8c5;
+}
+.playboard select {
+  padding: 7px 14px;
+  color: white;
+  border: 1px solid #37536a;
+  background: #0c2030;
+  border-radius: 6px;
+  font-size: 1em;
+}
+.playboard .plscroll {
+  overflow: auto;
+}
+.playboard table {
+  width: 100%;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 1em;
+}
+.playboard td,
+.playboard th {
+  padding: 10px 12px;
+  text-align: left;
+  background: none;
+  border-bottom: 1px solid #233d4e;
+}
+.playboard th {
+  color: #85a7be;
+  font-weight: 400;
+}
+.playboard td:nth-child(4),
+.playboard td:last-child {
+  font:
+    700 1.12em Consolas,
+    monospace;
+}
+.playboard .win {
+  color: #39e6b1;
+}
+.playboard tbody tr:first-child {
+  color: #ffd262;
+}
+body.projection {
+  margin: 4vh 6%;
+  color: #e4f3ff;
+  background: radial-gradient(100% 130vh at 100% 0, #0b3440, transparent), #07131f;
+  font-family: 'Microsoft YaHei', sans-serif;
+}
+.projection .playboard {
+  font-size: clamp(15px, 1.28vw, 30px);
+}
+.projection h1 {
+  font-size: clamp(24px, 3.6vw, 80px);
+  margin: 1vh auto 4vh;
+}
+.projection h1 span {
+  font-family: Consolas, monospace;
+  font-size: 0.54em;
+  color: #48ebcb;
+}
+.projection #sync {
+  color: #8eafc3;
+  float: right;
+}

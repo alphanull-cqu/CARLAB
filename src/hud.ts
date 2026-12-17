@@ -1,3 +1,4 @@
+import { inner } from './challenge'
 import { names, area, route, starts, Point, Layout, zoneRects, cones } from './track'
 import { Simulation, Command, spawn } from './sim'
 import { PortSim, route as dockRoute, gates, spot } from './circuit'
@@ -33,7 +34,7 @@ const tools = [
 export function initHud() {
   $('ui').innerHTML = `<div id="hud">
  <div id="brand"><b class="logo"><i class="bars"></i>CARLAB</b><span>山地试验园</span></div>
- <nav class="glass" id="tools">${tools.map(([id, txt, key, path]) => button(id, ico(path) + '<span class="caption">' + txt + '</span>' + (key ? code(key) : ''))).join('')}<button data-act="board:-1" class="medal">计时榜</button><button id="classBtn" data-act="campus">班级</button><button id="accountBtn" data-act="account">档案</button></nav>
+ <nav class="glass" id="tools">${tools.map(([id, txt, key, path]) => button(id, ico(path) + '<span class="caption">' + txt + '</span>' + (key ? code(key) : ''))).join('')}<button data-act="jlStart" class="jlStart">挑战老师</button><button data-act="board:-1" class="medal">计时榜</button><button id="classBtn" data-act="campus">班级</button><button id="accountBtn" data-act="account">档案</button></nav>
  <div class="glass" id="order"></div>
  <div id="mini"><canvas class="interactive" id="radar" data-act="map" width="340" height="340"></canvas><span id="place"></span></div>
  <div id="dial"><canvas id="speed" width="420" height="380"></canvas><span id="carTag"></span></div>
@@ -126,6 +127,7 @@ export function drawRoute(
   trail: Point[] = [],
   target = -1,
   dock = false,
+  duel = false,
 ) {
   const w = c.canvas.width,
     h = c.canvas.height,
@@ -180,25 +182,37 @@ export function drawRoute(
     path(dockRoute, '#bfd9df', 1)
     if (trail.length) path(trail, '#ffcc65', 2)
     c.fillStyle = '#3ad9c3'
-    c.fillRect(-78, 117, 176, 11)
+    if (duel) {
+      path(dockRoute.slice(370, 531), '#35d9bd', 10)
+      path(inner, '#ff9539', 7)
+      path(dockRoute.slice(120, 159), '#ffce59', 9)
+      path(dockRoute.slice(937, 1022), '#c9a0ff', 10)
+      path(dockRoute.slice(563, 588), '#55baff', 9)
+      if (full && w > 350) {
+        c.font = 'bold 11px Consolas'
+        c.fillText('A', 173, -54)
+        c.fillStyle = '#ff9e42'
+        c.fillText('B', 109, -54)
+      }
+    } else c.fillRect(-78, 117, 176, 11)
     for (const [i, g] of gates.entries()) {
       const v = spot(g).p
       c.fillStyle = i === 3 ? '#ff7621' : '#dcefed'
       c.beginPath()
       c.arc(v.x, v.z, 5.5, 0, Math.PI * 2)
       c.fill()
-      if (full) {
+      if (full && w > 350) {
         c.font = 'bold 9px Microsoft YaHei'
         c.fillText(i === 3 ? '起点 / 终点' : 'S' + (i + 1), v.x - 12, v.z - 11)
       }
     }
-    if (full) {
+    if (full && w > 350) {
       c.fillStyle = '#96b7c9'
       c.font = 'bold 9px Microsoft YaHei'
       for (const [x, z, t] of [
-        [-24, 146, 'PIT  /  进站区'],
+        [-24, 146, duel ? '测速区  /  38 m' : 'PIT  /  进站区'],
         [-10, -121, '高台施工区'],
-        [-149, 0, '制动直道'],
+        [-149, 0, duel ? '滨江弯' : '制动直道'],
         [97, 12, '高架'],
         [-99, -54, '峡湾弯道'],
         [-37, 16, '嘉　陵　智　港'],
@@ -240,6 +254,7 @@ export function drawRoute(
     }
   }
   c.translate(p.x, p.z)
+  if (duel && w <= 350) c.scale(1.95, 1.95)
   c.rotate(yaw)
   c.shadowColor = '#39ffd8'
   c.shadowBlur = 16

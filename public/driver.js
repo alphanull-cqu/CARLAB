@@ -72,6 +72,8 @@ function fault(e) {
   const response = await fetch('./carlab.py')
   if (!response.ok) throw Error('无法读取 carlab.py')
   runtime.FS.writeFile('/home/pyodide/carlab.py', await response.text())
+  const signs = await fetch('./signnet.py')
+  if (signs.ok) runtime.FS.writeFile('/home/pyodide/signnet.py', await signs.text())
   runtime.registerJsModule('_labport', bridge)
   runtime.runPython('import carlab, numpy, cv2')
   self.onmessage = ({ data }) => {
@@ -79,6 +81,7 @@ function fault(e) {
     header = new Int32Array(data.buffer, 0, 2)
     bytes = new Uint8Array(data.buffer)
     try {
+      if (data.weights) runtime.FS.writeFile('/home/pyodide/signs.json', data.weights)
       const globals = runtime.runPython('dict(__name__="__main__",__file__="main.py")')
       runtime.runPython(data.code, { filename: 'main.py', globals })
       send('end', {})

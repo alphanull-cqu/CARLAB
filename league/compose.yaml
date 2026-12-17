@@ -1,0 +1,16 @@
+services:
+  board:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5210:5210"
+    environment:
+      JUDGE_JOBS: "${JUDGE_JOBS:-2}"
+      ALLOW_ORIGINS: "${ALLOW_ORIGINS:-}"
+    volumes:
+      - cup:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  cup:

@@ -122,7 +122,7 @@ function sheet({ title, note, cols, rows, widths, time, text, total }, digits) {
   <printOptions horizontalCentered="1"/>
   <pageMargins left="0.25" right="0.25" top="0.45" bottom="0.45" header="0.18" footer="0.18"/>
   <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
-  <headerFooter><oddFooter>&amp;LCARLAB 3.1&amp;R&amp;P / &amp;N</oddFooter></headerFooter></worksheet>`
+  <headerFooter><oddFooter>&amp;LCARLAB 3.2&amp;R&amp;P / &amp;N</oddFooter></headerFooter></worksheet>`
 }
 const date = (ts) => new Date(ts).toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' })
 export function workbook(course, members, history) {

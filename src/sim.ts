@@ -276,6 +276,9 @@ export class Simulation {
     this.slip = 0
     if (this.stage > 0 && this.stage !== 6) this.result(false, text)
   }
+  acceleration() {
+    return 1
+  }
   step(cmd: Command) {
     if (this.status) return
     this.steps++
@@ -296,7 +299,10 @@ export class Simulation {
     const slopeComp = p.speed === 0 && goal === 0 ? 0 : Math.sin(p.pitch) * 9.81
     if (p.air < 0.01) {
       const a = Math.max(2, rate - slopeComp * Math.sign(demand - p.speed))
-      p.speed += stop(demand - p.speed, dt * a)
+      p.speed += stop(
+        demand - p.speed,
+        dt * a * (demand > p.speed && p.speed >= 0 && !cmd.brake ? this.acceleration() : 1),
+      )
       if (cmd.hand) p.speed -= stop(p.speed, dt * 4.8)
     }
     p.acc = (p.speed - oldSpeed) / dt

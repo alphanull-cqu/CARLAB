@@ -61,6 +61,8 @@ export type Tick = {
   variables: Record<string, string>
 }
 export type Report = {
+  challenge?: import('./challenge').Score
+  modelHash?: string
   playerId?: string
   verified?: boolean
   cup?: {
@@ -131,11 +133,16 @@ export function metrics(r: Report) {
     f = fmt,
     stage = r.stage
   const pairs = [
-    ['得分', s.score + ' / 100'],
+    r.challenge ? ['技巧分', String(r.challenge.drifts.length * 100)] : ['得分', s.score + ' / 100'],
     ['用时', f(s.time) + ' s'],
     ['行程', f(s.distance) + ' m'],
     ['碰撞 / 越界', s.collisions + ' / ' + s.exits],
   ]
+  if (r.challenge)
+    pairs.push(
+      ['罚时', String(r.challenge.penalties.length * 5) + ' s'],
+      ['最终时间', r.success ? stamp(r.challenge.final) : '—'],
+    )
   if (stage === 3) pairs.push(['泊车偏差', f(s.parkError) + ' m'], ['换向次数', String(s.adjustments)])
   else if (stage === 4) pairs.push(['稳定跟车', f(100 * s.stable, 1) + '%'], ['终点车距', f(s.gap) + ' m'])
   else if (stage === 5) pairs.push(['制动余距', f(s.gap) + ' m'], ['峰值速度', f(s.peakSpeed) + ' m/s'])
@@ -175,9 +182,9 @@ export function recordTable(list: (Report | Entry)[]) {
           '</td><td class="' +
           (r.success ? 'cyan' : 'orange') +
           '">' +
-          r.stats.score +
+          (r.challenge ? r.challenge.drifts.length * 100 + ' 技巧' : r.stats.score) +
           '</td><td>' +
-          fmt(r.stats.time) +
+          fmt(r.challenge ? r.challenge.final / 120 : r.stats.time) +
           ' s</td><td>' +
           button('detail:' + r.uid, '复核') +
           ' ' +
@@ -224,8 +231,16 @@ export function validReport(r: Report) {
     !Number.isFinite(r.stats?.score) ||
     hash(r.code) !== r.hash ||
     !Array.isArray(r.ticks) ||
-    r.ticks.length > (r.stage === 0 || r.stage === 9 ? 144000 : 6300) ||
+    r.ticks.length > (r.stage === 0 || r.stage >= 9 ? 144000 : 6300) ||
     !r.ticks.length ||
+    (r.challenge !== undefined &&
+      (!r.challenge ||
+        r.stage !== 10 ||
+        !Array.isArray(r.challenge.drifts) ||
+        !Array.isArray(r.challenge.branches) ||
+        !Array.isArray(r.challenge.penalties) ||
+        !numericList(r.challenge.splits, 12) ||
+        !Number.isSafeInteger(r.challenge.final))) ||
     (r.cup !== undefined &&
       (!numericList(r.cup?.laps, 3) ||
         !numericList(r.cup?.sectors, 12) ||
@@ -295,10 +310,10 @@ export function csv(list: (Report | Entry)[]) {
       r.hash,
       r.success ? '通过' : '未通过',
       resultType(r),
-      r.stats.score,
+      r.challenge ? r.challenge.drifts.length * 100 : r.stats.score,
       r.stats.time,
-      r.steps ? stamp(r.steps) : '',
-      r.splits?.join('/') || '',
+      r.challenge ? stamp(r.challenge.final) : r.steps ? stamp(r.steps) : '',
+      (r.challenge?.splits ?? r.splits)?.join('/') || '',
       r.attempt || '',
       r.stats.rms,
       r.stats.collisions,

@@ -12,7 +12,7 @@ export let model = 0
 let roster: db.Player[] = [],
   selected: db.Player | undefined
 const field = (id: string) => $<HTMLInputElement>(id).value
-const brand = '<div class="wordmark"><i></i>CARLAB<sup>3.1</sup></div>'
+const brand = '<div class="wordmark"><i></i>CARLAB<sup>3.2</sup></div>'
 const section = (text: string) => '<div class="kicker"><em></em>' + text + '</div>'
 const primary = (key: string, label: string) =>
   b(key, '<span>' + label + '</span><strong>→</strong>', 'launch')
@@ -125,6 +125,7 @@ export function render(page: Menu, car = model) {
       complete.length +
       ' / 6　基础挑战</small></div>' +
       primary('continue', '继续游戏') +
+      b('jlStart', '嘉陵杯　 /　 挑战老师　↗', 'jlStart') +
       '<div class="subnav">' +
       b('list', '切换玩家') +
       b('new', '新建档案') +
@@ -145,7 +146,7 @@ export function render(page: Menu, car = model) {
     num(id) +
     '</small><b>' +
     names[id] +
-    '</b><i></i><span>山地试验园　·　橙门车库</span></div><div class="editionBottom">CARLAB　 /　 MOUNTAIN PROVING GROUND <span>LOCAL　 •　 03.1</span></div>'
+    '</b><i></i><span>山地试验园　·　橙门车库</span></div><div class="editionBottom">CARLAB　 /　 MOUNTAIN PROVING GROUND <span>LOCAL　 •　 03.2</span></div>'
 }
 export function legsBar(list: number[]) {
   return (

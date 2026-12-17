@@ -1,0 +1,7 @@
+# Replace the host name and point its DNS at this machine. Caddy runs on the host.
+cup.example.edu {
+    request_body {
+        max_size 420000
+    }
+    reverse_proxy 127.0.0.1:5210
+}

@@ -1,3 +1,5 @@
+import { buildSigns } from './playfield'
+import { challengeRoad } from './challenge'
 import * as T from 'three'
 import { portRoad } from './circuit'
 import { vec, clamp, angle, Block, roadInfo, Point } from './track'
@@ -45,7 +47,9 @@ export function createView(canvas: HTMLCanvasElement) {
   valley(scene)
   const train = park(scene)
   const hill = scene.children.slice(first)
-  let dock: T.Group | undefined
+  let dock: T.Group | undefined, venue: T.Group | undefined
+  const signs = buildSigns(scene)
+  const surface = () => (venue?.visible ? challengeRoad : portRoad)
   let inPort = false
   weather.update(vec(-98, 9, 134), 0, false)
   const target = new T.WebGLCubeRenderTarget(256, {
@@ -263,7 +267,7 @@ export function createView(canvas: HTMLCanvasElement) {
         pos.lerp(center, (pos.z - 144.8) / (pos.z - center.z))
       pos.y = Math.max(
         pos.y,
-        (inPort ? Math.min(p.y + 1.4, portRoad(pos.x, pos.z).y) : roadInfo(pos.x, pos.z).y) + 0.43,
+        (inPort ? Math.min(p.y + 1.4, surface()(pos.x, pos.z).y) : roadInfo(pos.x, pos.z).y) + 0.43,
       )
     }
     cam.position.copy(pos)
@@ -301,7 +305,7 @@ export function createView(canvas: HTMLCanvasElement) {
     pins.clear()
     for (const b of obstacles) {
       const o = blockMesh(objects, b)
-      o.position.y = (inPort ? portRoad : roadInfo)(b.x, b.z).y
+      o.position.y = (inPort ? surface() : roadInfo)(b.x, b.z).y
     }
     for (const p of points)
       mesh(pins, markGeo, pinMat, p.x, roadInfo(p.x, p.z).y + 0.09, p.z, false).rotation.x = -PI / 2
@@ -322,12 +326,17 @@ export function createView(canvas: HTMLCanvasElement) {
     shadowCar,
     trophies,
     showcase,
-    async usePort(on: boolean) {
-      if (on && !dock) dock = (await import('./harbor')).harbor(scene)
+    signs: signs.set,
+    signBox: (dir: boolean) => signs.box(dir, eye),
+    async usePort(on: boolean, duel = false) {
+      if (duel && !venue) venue = (await import('./harbor')).harbor(scene, true)
+      if (venue) venue.visible = duel
+      signs.set()
+      if (on && !duel && !dock) dock = (await import('./harbor')).harbor(scene)
       inPort = on
       for (const o of hill) o.visible = !on
       for (const o of scorePlates) o.visible = !on
-      if (dock) dock.visible = on
+      if (dock) dock.visible = on && !duel
     },
     setCarVisible(visible: boolean) {
       actor.root.visible = visible

@@ -1,10 +1,18 @@
-# CARLAB 3.1 · 智能汽车编程挑战
+# CARLAB 3.2 · 智能汽车编程挑战
 
 **用自己写的 Python 驾驶一辆车。** 从第一次读到按键，到在嘉陵智港独立跑完三圈，学生在三维场地中调试程序，老师可以随时查看进度、复核轨迹和收取成绩。
 
-[**使用手册**](https://alphanull-cqu.github.io/CARLAB/)　·　[学生离线包](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.1.0/CARLAB-3.1-Student.zip)　·　[教师主机包](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.1.0/CARLAB-3.1-Teacher-x64.zip)　·　[离线手册](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.1.0/CARLAB-3.1-Manual.html)　·　[发布说明与校验值](https://github.com/alphanull-cqu/CARLAB/releases/tag/v3.1.0)
+[**下载学生端**](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.0/CARLAB-3.2-Student.zip)　·　[**下载局域网教师主机（Windows x64）**](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.0/CARLAB-3.2-Teacher-x64.zip)　·　[离线手册](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.0/CARLAB-3.2-Manual.html)　·　[发布说明与校验值](https://github.com/alphanull-cqu/CARLAB/releases/tag/v3.2.0)
 
-[![CARLAB 3.1 山地试验园的车库与个人档案](docs/images/start.jpg)](https://alphanull-cqu.github.io/CARLAB/)
+[**3.2 使用手册**](docs/guide.md)　·　[挑战老师与独立榜单](教学资料/05-挑战老师.md)　·　[打开跨班总榜](https://test.netdo.top/carlab-league/)
+
+![嘉陵杯 · 挑战老师](docs/images/fork.jpg)
+
+## 新增「挑战老师」
+
+从园区直接进入嘉陵智港。先练一圈，采集前视图，训练和导入读牌模型。正式三圈用相同的巡山 01，依次完成限速、自由选线、施工导向和可选漂移。每个有效违规事件加 5 秒。赛后可对照老师的核验分段，找出差距最大的路段。没有基准时仍可离线跑出个人最佳。
+
+学生端和教师局域网主机沿用原有功能。新跨班榜独立部署，按 120 Hz 复算控制记录。服务器不接收程序、模型或图片。校内直接打开[投屏网页](https://test.netdo.top/carlab-league/)，无需另开本地排行榜。仅自行搭建跨班榜时，管理员才需要下载[独立部署包](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.0/CARLAB-3.2-League-x64.zip)。
 
 ## 第一次使用
 
@@ -12,7 +20,8 @@
 | --- | --- | --- |
 | 学生 | 完整解压学生包，双击 `启动游戏.cmd` | 用姓名和学号建档，按 M 选「键盘驾驶 → 练习」。[运行第一个 Python 程序](https://alphanull-cqu.github.io/CARLAB/#s03) |
 | 教师 | 在 Windows x64 电脑完整解压教师包，双击 `启动教师主机.cmd` | 创建班级，选择学生可访问的网卡，复制入班邀请。[收成绩与导出 Excel](https://alphanull-cqu.github.io/CARLAB/#s07) |
-| 参赛者 | 在学生端完成六项基础挑战，按 M 选择嘉陵智港 | 先编程试车，再使用教师提供的比赛房间号。[嘉陵杯开赛说明](教学资料/03-嘉陵杯开赛说明.md) |
+| 挑战老师 | 在学生端点「挑战老师」 | 先单圈试跑，再正式三圈。跨班排名另用个人码。 |
+| 局域网参赛者 | 在学生端完成六项基础挑战，按 M 选择嘉陵智港 | 先编程试车，再使用教师提供的比赛房间号。[嘉陵杯开赛说明](教学资料/03-嘉陵杯开赛说明.md) |
 
 保留启动窗口，使用开启硬件加速的 Chrome 或 Edge。学生端自带离线 Python、NumPy 和 OpenCV。一个人练习无需教师主机。全班使用时，教室局域网即可完成收件、排名与比赛。
 
@@ -63,17 +72,20 @@ npm run dev
 | 命令 | 用途 |
 | --- | --- |
 | `npm test` | 类型检查、车辆仿真、任务权限与计时规则验证 |
-| `npm run build` | 生成学生静态文件 `dist/` 和教师主机 `teacher/bin/` |
+| `npm run build` | 生成学生静态文件 `dist/` 、教师主机 `teacher/bin/` 和独立榜单 `league/bin/` |
 | `npm run preview` | 本地预览构建后的学生端 |
 | `node teacher/bin/room.cjs` | 仅在教师本机试用管理页，地址为 `http://127.0.0.1:5194/` |
 | `npm run teacher` | 在可信机房局域网开放班级与嘉陵杯连接 |
+| `npm run league` | 从仓库根目录启动跨班榜，访问 `http://127.0.0.1:5210`，同目录下使用 `npm run league -- candidates` 管理 |
 | `npm run manual` | 由图文说明、页面模板和任务接口定义生成在线手册与任务单 |
+
+日常教学使用已打包的学生端和教师主机。源码开发的 Vite 服务默认使用 5176，预览和测试端口只用于开发。构建本校学生包时，先在 PowerShell 设置 `$env:VITE_LEAGUE_URL='https://test.netdo.top/carlab-league'`，再执行 `npm run build`。未设置该变量的开发构建预填本机测试榜。已保存的档案仍优先使用自己上次连接的地址。
 
 学生端需要支持共享内存的安全上下文和 [Vite 配置](vite.config.js) 中的 COOP、COEP 响应头。每台学生机使用自己的本地服务。发布包与源码目录的区别是，源码需要先安装依赖并构建。
 
 构建后，`node qa/classes.mjs` 用独立临时主机检查班级管理、隔离、重启、导出与 100 个回环连接。可另传两份各有六项有效记录的测试存档，检查复核和换机。运行 `node --import tsx qa/capacity.mjs` 可在本机检查嘉陵杯 50 与 100 个回环连接。两项测试分别使用端口 5208 和 5198，无法替代真实机房容量测试。请勿提交个人存档、班级数据库和测试报告。
 
-在 Windows x64 上完成构建和手册生成后，可用 `npm run package:windows -- "Node.js 发行版的 LICENSE 文件路径"` 生成学生包、教师包、单文件手册与 SHA-256 清单。请使用与本机 Node.js 可执行文件相同版本的官方许可文件。输出位于 `release/`。打包只包含指定文件，不收录教师主机数据库和比赛记录。
+在 Windows x64 上完成构建和手册生成后，可用 `npm run package:windows -- "Node.js 发行版的 LICENSE 文件路径"` 生成学生包、教师包、排行榜包、单文件手册与 SHA-256 清单。请使用与本机 Node.js 可执行文件相同版本的官方许可文件。输出位于 `release/`。打包只包含指定文件，不收录教师主机数据库和比赛记录。
 
 ## 许可
 

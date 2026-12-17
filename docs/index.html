@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CARLAB 3.1 使用手册 · AlphaNull 智能汽车实验室</title>
-<meta name="description" content="从第一次驾驶到嘉陵杯。学生建档、Python 调试、班级提交、教师收件复核、成绩导出和十项任务验收说明。">
+<title>CARLAB 3.2 使用手册 · AlphaNull 智能汽车实验室</title>
+<meta name="description" content="从第一次驾驶到嘉陵杯。学生建档、Python 调试、班级提交、教师收件复核、成绩导出和十一项任务验收说明。">
 <link rel="icon" href="data:,">
 <style>
 :root{--ink:#102b3b;--soft:#496373;--line:#d9e3e7;--green:#006f68;--accent:#ff8247;--paper:#f3f7f8;--mono:Consolas,Menlo,monospace;color:var(--ink);background:#fff;font:16px/1.8 system-ui,"Microsoft YaHei UI","PingFang SC",sans-serif;scroll-padding-top:86px}
@@ -52,16 +52,17 @@ figure,pre,tr,article,blockquote{break-inside:avoid}figure img{max-height:95mm;o
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="logo" href="#home"><i></i>CARLAB<sup>3.1</sup></a><nav><a href="#s11">接口速查</a><button id="print">打印</button><a href="https://github.com/alphanull-cqu/CARLAB">GitHub ↗</a></nav></div><div class="read"></div></header>
+<header><div class="wrap"><a class="logo" href="#home"><i></i>CARLAB<sup>3.2</sup></a><nav><a href="#s11">接口速查</a><button id="print">打印</button><a href="https://github.com/alphanull-cqu/CARLAB">GitHub ↗</a></nav></div><div class="read"></div></header>
 <div class="hero" id="home"><img src="images/port.jpg" alt="嘉陵智港滨江发车直道"><div class="wrap">
 <small>ALPHANULL　 /　 智能汽车实验室</small>
-<h1>CARLAB <em>3.1</em> 使用手册</h1>
-<p><strong>第一次使用，先按自己的角色选包。</strong> 一个人练习只用学生包。老师上课收成绩、组织嘉陵杯，都用同一个教师主机。下载并解压后，仿真和 Python 可以离线运行，联机只需要教室局域网。</p>
+<h1>CARLAB <em>3.2</em> 使用手册</h1>
+<p>初次上课请先看第 01 节。收基础成绩见第 06 至 08 节，同步比赛见第 09 节，独自练车或跨班挑战见第 01A 节。</p>
 
-<div class="actions"><a href="#s01">下载与安装 ↓</a><a href="#s03">学生编程</a><a href="#s07">教师建班</a></div>
+<div class="actions"><a href="#s01">安装 ↓</a><a href="#s01A">挑战老师</a><a href="#s03">学生编程</a><a href="#s07">教师建班</a></div>
 </div></div>
 <div class="wrap layout">
-<aside><span class="tag">CONTENTS　/　目录</span><nav aria-label="手册目录"><a href="#s01"><span>01</span>选择安装包</a>
+<aside><span class="tag">CONTENTS　/　目录</span><nav aria-label="手册目录"><a href="#s01"><span>01</span>课堂入口怎么选</a>
+<a href="#s01A"><span>01A</span>嘉陵杯 · 挑战老师</a>
 <a href="#s02"><span>02</span>建档与自由驾驶</a>
 <a href="#s03"><span>03</span>第一次运行 Python</a>
 <a href="#s04"><span>04</span>查看传感器与调试</a>
@@ -69,42 +70,142 @@ figure,pre,tr,article,blockquote{break-inside:avoid}figure img{max-height:95mm;o
 <a href="#s06"><span>06</span>加入班级与交成绩</a>
 <a href="#s07"><span>07</span>教师建班与复核</a>
 <a href="#s08"><span>08</span>导出、备份与换机</a>
-<a href="#s09"><span>09</span>嘉陵杯开赛</a>
+<a href="#s09"><span>09</span>原版局域网嘉陵杯开赛</a>
 <a href="#s10"><span>10</span>快速排查</a>
 <a href="#s11"><span>11</span>Python 接口速查</a>
-<a href="#s12"><span>12</span>十项任务验收条件</a></nav></aside>
-<main><section id="s01"><h2><span>01</span>选择安装包</h2>
+<a href="#s12"><span>12</span>十一项任务验收条件</a></nav></aside>
+<main><section id="s01"><h2><span>01</span>课堂入口怎么选</h2>
 <div class="table"><table>
 <thead>
 <tr>
-<th>我想做什么</th>
-<th>Windows 下载</th>
-<th>解压后双击</th>
-<th>正常启动时会看到</th>
+<th>目的</th>
+<th>学生电脑</th>
+<th>教师电脑</th>
+<th>如何确认</th>
 </tr>
 </thead>
 <tbody><tr>
-<td>驾驶、编程、挑战、参加比赛</td>
-<td><a href="https://github.com/alphanull-cqu/CARLAB/releases/download/v3.1.0/CARLAB-3.1-Student.zip">学生离线包</a></td>
-<td><code>启动游戏.cmd</code></td>
-<td>车库和个人档案</td>
+<td>编程、调试、试跑</td>
+<td>启动游戏</td>
+<td>老师演示也用学生端</td>
+<td>本机游戏与实训报告</td>
 </tr>
 <tr>
-<td>建班、收成绩、导出 Excel、观赛</td>
-<td><a href="https://github.com/alphanull-cqu/CARLAB/releases/download/v3.1.0/CARLAB-3.1-Teacher-x64.zip">教师主机包 · x64</a></td>
-<td><code>启动教师主机.cmd</code></td>
-<td>班级成绩和嘉陵杯观赛台</td>
+<td>收六项基础成绩</td>
+<td>游戏 → 班级 → 粘贴入班邀请</td>
+<td>启动教师主机 → 创建班级 → 复制入班邀请</td>
+<td>教师已收件及编号，导出 Excel</td>
+</tr>
+<tr>
+<td>局域网同步比赛</td>
+<td>六项通过后进嘉陵智港，使用比赛房间号</td>
+<td>同一教师主机 → 嘉陵杯观赛台</td>
+<td>统一发车，导出比赛 CSV</td>
+</tr>
+<tr>
+<td>挑战老师、跨班排名</td>
+<td>挑战老师 → 跨班总榜，绑定个人参赛码</td>
+<td>直接打开已部署的跨班榜网页</td>
+<td>正式三圈核验后上榜，投屏每 10 秒刷新</td>
 </tr>
 </tbody></table></div>
-<p>请完整解压到有写入权限的本地文件夹。保留启动时的命令窗口。用启用硬件加速的 Chrome 或 Edge，浏览器未自动打开时，在<strong>启动服务的那台电脑</strong>上输入下面的地址。</p>
-<ul>
-<li>学生游戏为 <code>http://127.0.0.1:5188/</code>。请从启动脚本进入，直接打开 <code>dist/index.html</code> 会缺少 Python 工作线程所需的浏览器环境。</li>
-<li>教师管理为 <code>http://127.0.0.1:5194/</code>。管理页仅在教师机本地开放。学生需要的是教师机的局域网 IPv4 地址。</li>
-<li>老师想先独自试课，可以在一台电脑上同时启动两个包。在学生端填写 <code>127.0.0.1</code> 和刚创建的班级码。换到真实机房时，请改用学生能访问的教师机地址。</li>
-</ul>
+<p><strong>学生只拿学生包。</strong> 本校已部署<a href="https://test.netdo.top/carlab-league/">嘉陵杯跨班总榜</a>。日常收作业只需要学生端和一台局域网教师主机。教师上榜试跑时用学生端绑定教师试跑码。其他学校请用各自的服务地址和参赛码。</p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>地址</th>
+<th>在哪里打开</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="http://127.0.0.1:5188/">127.0.0.1:5188</a></td>
+<td>每台玩游戏的电脑</td>
+<td>双击学生包内 <code>启动游戏.cmd</code> 后打开</td>
+</tr>
+<tr>
+<td><a href="http://127.0.0.1:5194/">127.0.0.1:5194</a></td>
+<td>启动教师主机的那台电脑</td>
+<td>双击 <code>启动教师主机.cmd</code> 后建班收作业。<a href="http://127.0.0.1:5194/race">/race 观赛台</a> 也用这个主机</td>
+</tr>
+<tr>
+<td><a href="https://test.netdo.top/carlab-league/">公网榜单</a></td>
+<td>任意联网设备</td>
+<td>查看比老师快多少。学生用完整 HTTPS 地址连接，浏览器默认走 443</td>
+</tr>
+<tr>
+<td>127.0.0.1:5210</td>
+<td>服务器内部或单机测试环境</td>
+<td>仅运维需要。学生和教师平时都不用启动本地排行榜</td>
+</tr>
+</tbody></table></div>
+<p><strong>127.0.0.1 永远指当前电脑。</strong> 机房上课时，教师复制含局域网 IPv4 的整条入班邀请，学生在游戏里粘贴。若教师在自己的电脑上试课，可同时开学生端和教师主机，在游戏中填写 <code>127.0.0.1</code> 和班级码。</p>
+<p>保留启动窗口。请完整解压到可写的本地目录，用开启硬件加速的 Chrome 或 Edge 打开。直接打开 <code>dist/index.html</code> 会影响 Python 工作线程。只有旧版 3.1 占用 5188 时，启动器才尝试备用端口 5189。切换浏览器、电脑、端口或把 127.0.0.1 换成 localhost，可能看不到原档案。先在原地址导出 .carlab，再从新入口导入。</p>
 <blockquote>
-<p>右上角的「班级」用于日常成绩。嘉陵杯使用单独的比赛房间号。两种号码都是六位数，不能互换。手册截图来自隔离测试环境，图中的端口、号码和档案仅用于演示。</p>
+<p>六位班级码用于交作业，六位房间号用于本场统一发车，个人参赛码用于挑战老师。个人码只发本人，投屏时不要输入。截图中的号码仅作演示。</p>
 </blockquote>
+</section>
+<section id="s01A"><h2><span>01A</span>嘉陵杯 · 挑战老师</h2>
+<ol>
+<li>解压学生包，双击 <code>启动游戏.cmd</code>，使用开启硬件加速的 Chrome 或 Edge。建档后从园区右上角点「挑战老师」，已有档案也可从启动页直接进入。首轮开放试车，无需通过六项基础任务。</li>
+<li>先选「单圈练习」。打开自己的 .py 文件或在工作台编写程序。左侧实时画面可放大，C 键仅适用于园区自由驾驶。点「运行」或按 Ctrl + Enter 发车。车只执行程序发出的指令。单圈可用断点和单步。</li>
+<li>点「读牌实验室」选 30、50、left 或 right，调整取景距离与前后位置。「应用到单圈」只改当前选中的限速或导向，并应用位置变化。另一个牌面保持原样。点「换牌重试」会翻转两块标志并直接重跑当前草稿。</li>
+<li>点「赛道与总榜 → 正式三圈」。用巡山 01 连续行驶，全场锁定程序和启动时装载的权重。可换观察视角或停止，无法暂停、接管或调试。超时 15 分钟、停止或中途改程序均不能上榜。</li>
+<li>结算先看丢时最多的段，再看选线和逐项罚时。单圈与老师首圈对照，练习换过牌后条件可能不同。正式成绩对照全部十二段。红色正值表示落后，绿色负值表示领先。点「再跑一次」重试，或回工作台改程序。</li>
+</ol>
+<figure><img src="images/challenge.jpg" alt="挑战老师赛道与练习入口。青色为外环，橙色为捷径，紫色为漂移弯。" loading="lazy"><figcaption>挑战老师赛道与练习入口。青色为外环，橙色为捷径，紫色为漂移弯。</figcaption></figure>
+<h3>圈内四次判断</h3>
+<div class="table"><table>
+<thead>
+<tr>
+<th>路段</th>
+<th>要做的事</th>
+<th>如何判定</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>发车直道</td>
+<td>前视读取 30 或 50 km/h，提前制定制动策略</td>
+<td>正式牌在 62 m，120 m 黄线起测，到 158 m 解除。车速读数为 m/s，换算 km/h 要乘 3.6。同圈测速区至多罚一次。</td>
+</tr>
+<tr>
+<td>高架分岔</td>
+<td>经 S1 后任选 A 或 B，通过本线中间门再过共同出口</td>
+<td>分岔至汇合，A 主线约 160 m，B 约 131.6 m。B 较窄，带错位锥桶和急弯。每圈单独记录实际用时。</td>
+</tr>
+<tr>
+<td>高台施工</td>
+<td>汇合后读蓝色左右箭头，从对应一侧通过中央围挡</td>
+<td>该牌只管施工点。走错侧加罚，仍可继续。</td>
+</tr>
+<tr>
+<td>滨江弯</td>
+<td>选择正常过弯或在紫色区域内尝试有控制的漂移</td>
+<td>稳定出弯后每圈最多一次 100 技巧分。1.5 秒内正向加速提高 20%，受目标车速与制动约束。</td>
+</tr>
+</tbody></table></div>
+<p>漂移区在主线 937 至 1021 米。保持接地、速度至少 7 m/s、沿弯向前行驶，车头与道路夹角不超过 1 rad。起漂需在 995 米前连续至少 25 步同时满足手刹开启、侧滑角大于 0.078 rad、偏航角速度小于 −0.47 rad/s，且该段前进至少 2.5 米、方向变化超过 0.21 rad。之后松手刹，侧滑角绝对值低于 0.058 rad、偏航角速度绝对值低于 0.65 rad/s、航向误差低于 0.18 rad，连续稳定至少 32 步并到达出弯区。弯内碰撞或越界取消该圈奖励。可读取 <code>car.read_dynamics()</code> 查看实际侧滑和偏航。</p>
+<p><strong>最终时间按整数步比较。</strong> 物理 120 Hz，Python 20 Hz。每次超速、错侧、撞障碍或越界加 600 步，也就是 5 秒。持续接触去重。事故后尽可能回到车已通过的安全位置，保留时钟与罚时。必须按序过门，漏门要补过。技巧分单列。同成绩并列。程序启动、加载和提交时间不计入成绩。该模式没有强制进站、跟车和应急停车。原版局域网嘉陵杯规则见 03。</p>
+<figure><img src="images/fork.jpg" alt="同车实跑。分岔前的路牌提示了内线捷径和外环方向。" loading="lazy"><figcaption>同车实跑。分岔前的路牌提示了内线捷径和外环方向。</figcaption></figure>
+<h3>从前视图训练并装载小模型</h3>
+<ul>
+<li>无需另装 Python。单圈打开「读牌实验室 → 批量采集 60 张 → 本地训练」。训练后选新距离，点「识别当前帧」检查类别。还可用无牌背景测试误报。训练只用本地导出的真实 PNG，权重自动装载到当前档案。刷新会清空未导出的样本。</li>
+<li>「导出数据 ZIP」含 224 × 126 原始前视图及 <code>labels.json</code>。每行含文件名、类别、左上角与宽高组成的可见框、距离和位置偏移。无牌类别为 none，框为空。坐标以左上为原点。请用不同位置或距离留出测试集。</li>
+<li><code>标志识别/recognize.py</code> 仅演示识别与绘框。车辆静止在发车位时，标志可能太小。把识别代码放入自己的驾驶循环，速度和转向由你计算。使用 <code>from signnet import SignNet</code>，在循环外创建一次模型，循环内调用 <code>net.predict(frame.image)</code>。返回类别、候选框和像素均方根误差，未检出返回 None。误差小表示更接近训练样本。</li>
+<li>本地算法用颜色和轮廓提取候选区，归一化成 12 × 12 灰度特征，按训练集生成每类多组原型，使用无牌样本约束拒识距离。可导出或导入 CL-SIGN-1 格式的 <code>signs.json</code>。使用桌面 Python 复现时，先准备 NumPy 与 opencv-python，在标志识别目录执行 <code>python signnet.py front.zip</code>。把生成的 JSON 导回读牌实验室。学生自定义模型可自行用 Python 读取导入的数值权重。界面只接受上述结构的权重。</li>
+<li>真实图像中，边缘遮挡、角度和运动都会影响识别。根据连续帧验证结果。正式赛不提供牌面标签、世界坐标或罚时状态。</li>
+</ul>
+<figure><img src="images/lens.jpg" alt="使用实际 224 × 126 前视图训练并识别牌面。" loading="lazy"><figcaption>使用实际 224 × 126 前视图训练并识别牌面。</figcaption></figure>
+<h3>跨班榜与补交</h3>
+<p>比赛可离线完成。打开「赛道与总榜 → 跨班总榜」，核对老师给的 HTTPS 榜单地址（含路径，如 <code>/carlab-league/</code>），填自己的个人参赛码，点「连接」。本校使用 <a href="https://test.netdo.top/carlab-league/">https://test.netdo.top/carlab-league/</a>。仅看榜可不填码。绑定后会提交本档案待交的正式场次。若没有网络，保留原浏览器与档案，连网后点「刷新并补交」。同一场次重复发送只计一次。换机后先导入 .carlab，再重新绑定参赛码，从「实训报告 → 复核 → 补交跨班榜」提交。身份凭据不随存档导出。</p>
+<p>投屏可打开服务首页。班级筛选改变显示的排名范围，顶部统计始终以全榜为准。每人只列本期最快成绩。首次超越按服务端核验成功的先后顺序计算。老师没有选定基准时会显示「等待老师发车」。</p>
+<h3>教师试跑和投屏</h3>
+<p>已使用线上榜单时，教师直接<a href="https://test.netdo.top/carlab-league/">打开投屏页</a>。使用同一榜期的所有班级会自动合榜，班级筛选只改变显示范围。教师和学生无需运行本地 5210 服务。</p>
+<ol>
+<li>管理员在实际提供榜单的服务器生成教师试跑码和学生个人参赛码。若使用本校部署，参见交付目录的《公网榜单管理》。在自己电脑上生成的本地码只对本地测试库生效。</li>
+<li>教师在学生端绑定教师试跑码，完成正式三圈，记下核验后的场次号。管理员核对用时后再固定基准。一个榜期只能选定一次，教师不占学生名次。</li>
+<li>逐人私发参赛码。请用匿名昵称，投屏前关闭发码页面。教师可在网页按班级筛选，所有班级共用一个榜期。</li>
+</ol>
 </section>
 <section id="s02"><h2><span>02</span>建档与自由驾驶</h2>
 <p>首次进入，输入姓名和学号，点击「进入试验园」。学号可以含数字、英文字母、短横线和下划线，请保留开头的零。已建档时选「继续游戏」。同学交接电脑前，点右上角姓名 →「切换玩家」，确认新玩家姓名后再写程序。</p>
@@ -260,7 +361,7 @@ while car.step():
 </tbody></table></div>
 <p><strong>两种时间分别计算。</strong> 键盘驾驶正式挑战从进入任务起有 20 分钟课堂限时，写代码、暂停、重跑和复位都计入。超时后显示 GAME OVER，点「重新挑战」保留草稿。退出任务结束本轮。练习默认不限课堂时间，可在设置中开启。</p>
 <p>竞速按 120 Hz 仿真步数计时。编写、加载、查阅历史和上传耗时不计入成绩。02 和 03 自动运行第二个工况，两个工况必须属于同次挑战且源码相同，用时相加。单项保留最快有效成绩，六项齐全后才有综合名次，同分并列。</p>
-<p>通过施工绕行解锁勘路 02。通过全部六项后，解锁凌峰 03、自定义挑战、嘉陵智港和嘉陵杯参赛资格。漂移恢复、坡道飞跃与自定义挑战用于拓展练习，不计六项综合榜。</p>
+<p>通过施工绕行解锁勘路 02。「挑战老师」已独立开放。通过全部六项后，解锁凌峰 03、自定义挑战、嘉陵智港和嘉陵杯参赛资格。漂移恢复、坡道飞跃与自定义挑战用于拓展练习，不计六项综合榜。</p>
 </section>
 <section id="s06"><h2><span>06</span>加入班级与交成绩</h2>
 <ol>
@@ -353,7 +454,7 @@ while car.step():
 <h3>教师换电脑</h3>
 <p>在本场比赛结束后导出表格，关闭主机窗口，再复制整个教师文件夹。请保留 <code>bin</code> 下的 <code>班级成绩.sqlite</code>、同名配套文件和 <code>嘉陵杯记录.jsonl</code>。新电脑先核对班级、人数和历史记录。地址改变时让学生点「修改地址 / 换机」。请始终向学生分发原始学生包。</p>
 </section>
-<section id="s09"><h2><span>09</span>嘉陵杯开赛</h2>
+<section id="s09"><h2><span>09</span>原版局域网嘉陵杯开赛</h2>
 <figure><img src="images/port.jpg" alt="嘉陵智港发车区。自动驾驶程序需要自己判断何时从右侧进入 PIT。" loading="lazy"><figcaption>嘉陵智港发车区。自动驾驶程序需要自己判断何时从右侧进入 PIT。</figcaption></figure>
 <ol>
 <li><strong>教师</strong>在同一个管理页进入「嘉陵杯观赛台」，公布学生连接地址和本场房间号。班级和比赛分别管理。</li>
@@ -413,11 +514,14 @@ while car.step():
   <p>下列代码片段各自演示一次调用。设备权限由任务决定，未开放的读取会触发 PermissionError。每次运行创建一个 Car 实例。需要时从 carlab 导入 Car、plot、show_image。</p>
   <p>单轮计算超时会结束程序。执行跟踪按周期记录最多 512 个不同执行行与 12 个局部量摘要。图像缓存上限为 80 MiB 或 900 帧，较早帧保留数值和调用信息。查看「帧记录」时可用「导出帧」保存需要的调试数据。</p>
   <label class="search" hidden>查接口 <input id="query" type="search" placeholder="输入相机、雷达、drive 或其他关键词" autocomplete="off"><output id="matches" aria-live="polite"></output></label>
-  <div class="api"><article><small>基础</small><h3>Car() → Car</h3><p>从 carlab 导入。无参数，每次运行只创建一辆，重复创建触发 RuntimeError。除设备开关外，读写须在 step 成功后进行，否则 RuntimeError。</p><pre><code>car = Car()</code></pre></article><article><small>基础</small><h3>car.step() → bool</h3><p>无参数。提交上一周期的最后一条指令，等待下一次采样。True 表示可读写，任务自然结束返回 False。暂停时阻塞，界面单步只放行一轮。主动停止、异常和超时直接终止线程。</p><pre><code>available = car.step()</code></pre></article><article><small>基础</small><h3>car.frame · car.time · car.dt</h3><p>只读采样属性。帧号 int 从 0 递增，仿真时间 float 从 0 s 起，周期固定 0.05 s。首帧前 frame 为 −1。物理频率 120 Hz。</p><pre><code>stamp = (car.frame, car.time, car.dt)</code></pre></article><article><small>基础</small><h3>car.speed · car.steering</h3><p>只读 float。实际车速 m/s，前进为正，倒车为负。实测前轮角 rad，右正左负，范围 ±π/5。受加速度和转向速率限制。首帧前均为 0。</p><pre><code>state = (car.speed, car.steering)</code></pre></article><article><small>按键　/　需要键盘权限</small><h3>car.focused → bool</h3><p>当前采样时仿真视窗是否获得键盘焦点。未聚焦时所有键都为 False。点击场景重新聚焦，切换焦点会清空按键。</p><pre><code>focus = car.focused</code></pre></article><article><small>按键　/　需要键盘权限</small><h3>car.key_pressed(code: str) → bool</h3><p>传入键盘物理 code，1–48 个字符，区分大小写。可用 KeyA…KeyZ、Digit0…9、ArrowUp、Space、ShiftLeft 等。未按下或未知码返回 False，参数无效引发 ValueError。Esc 保留给暂停。</p><pre><code>down = car.key_pressed("KeyI")</code></pre></article><article><small>执行</small><h3>car.drive(speed, steering, handbrake=False) → None</h3><p>目标速度 float −7…27 m/s，负数倒车，车型前进上限分别是 21、19、27。前轮角 float ±π/5 rad，右正左负。可选手刹 bool。非实数或手刹类型错误为 TypeError，超限或非有限值为 ValueError。每帧最后一次写入生效，缺省指令为零速零舵。</p><pre><code>car.drive(0.0, 0.0)</code></pre></article><article><small>执行</small><h3>car.stop() → None</h3><p>无参数。本周期请求行车制动并回正，目标速度为 0，刹停需要距离。工具栏停止则立即撤销驱动、结束程序和冻结车辆。</p><pre><code>car.stop()</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.open_camera(name: str) → None</h3><p>front 前视、rear 后视，可重复打开，下次 step 开始采样。未知名称 ValueError，无权限 PermissionError。面板预览与程序开关独立。</p><pre><code>car.open_camera("front")</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.read_camera(name: str) → Frame | None</h3><p>front 或 rear。未打开 RuntimeError，尚未采样或本周期重复读取为 None。Frame.image 为可写 uint8 数组，形状 (126,224,3)，通道 BGR，左上原点，索引 [行,列]。frame 是整数帧号，time 为秒。垂直视场 58°。</p><pre><code>frame = car.read_camera("front")</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.close_camera(name: str) → None</h3><p>front 或 rear。关闭采样，重复关闭无影响，未知名 ValueError。</p><pre><code>car.close_camera("front")</code></pre></article><article><small>测距　/　需要超声波权限</small><h3>car.read_ultrasonic(direction: str) → Echo</h3><p>front 前、rear 后、left 左、right 右、fl 左前、fr 右前。返回 direction、distance 浮点米、valid 布尔值和 time 秒。单射线量程 [0,14) m，无回波为 None 且 valid=False，0 为接触。未知方向 ValueError。</p><pre><code>echo = car.read_ultrasonic("left")</code></pre></article><article><small>测距　/　需要雷达权限</small><h3>car.read_radar() → list[Detection]</h3><p>无参数，空列表表示未探测目标。中心距 ≤ 88 m、方位 ±54° 内的仿真目标。每项 distance 为非负净距估计 m，bearing 为方位 rad 右正，rate 为径向速度 m/s 接近为负，time 为秒。列表不提供目标类别或跟随对象。</p><pre><code>detections = car.read_radar()</code></pre></article><article><small>车身　/　需要里程计权限</small><h3>car.read_odometry() → Odometry</h3><p>无参数。distance 为非负累计路程，signed 为有符号路程，forward、right 为起步坐标系的前、右位移，单位 m。yaw 为相对起步航向 rad，右转为正，范围 ±π。</p><pre><code>odom = car.read_odometry()</code></pre></article><article><small>车身　/　需要动力学权限</small><h3>car.read_dynamics() → Dynamics</h3><p>无参数。speed m/s、steering rad、yaw_rate 偏航角速度 rad/s、slip 侧滑角 rad、acc 纵向与 lateral 横向加速度 m/s²。前、右为正。height 离地高度 ≥ 0 m，pitch 俯仰角 rad 抬头为正，grounded 接地 bool。为实测仿真量。</p><pre><code>body = car.read_dynamics()</code></pre></article><article><small>调试</small><h3>print(*objects) → None</h3><p>Python 内置输出，任意可打印对象，默认空格分隔、换行。每周期显示前 24 行，每行最多 512 字符。未换行的内容可能延迟显示。</p><pre><code>print(car.time)</code></pre></article><article><small>调试</small><h3>show_image(name: str, image: ndarray) → None</h3><p>从 carlab 导入。名称 1–32 字符，图像为 uint8 灰度、BGR 或 BGRA，高 1–480、宽 1–640。每帧最多 4 路，同名覆盖。类型错误 TypeError，名称、形状或数量不符 ValueError。</p><pre><code>show_image("观察", image)</code></pre></article><article><small>调试</small><h3>plot(name: str, value: float) → None</h3><p>从 carlab 导入。名称 1–32 字符，数值单位自定。每帧最多 16 路，同名覆盖。非数值 TypeError，非有限值、名称或数量不符 ValueError。</p><pre><code>plot("车速", car.speed)</code></pre></article></div></section>
-<section id="s12"><h2><span>12</span>十项任务验收条件</h2>
-<p>正式计时的项目按第 05 节的规则验收。调试时可以单独选择工况。每项练习后，保留能解释一次决策的原始数据、程序行、控制指令与车辆响应。</p><article id="task-01"><small>任务 01　/　日间 · 夕照</small><h3>键盘驾驶</h3><p>完成场内交接。自选按键控制前进、倒车、转向和停车，处理相反按键同时按下的情况。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘</p><p><strong>验收条件　</strong>前进越白线 → 倒过黄线 → 右转入青框 → 松开所有键，零速指令停稳 0.65 s。</p><p><strong>复盘　</strong>为什么这样分配按键？相反方向按键同时按下时会怎样？松开后多久停住？</p></article><article id="task-02"><small>任务 02　/　居中起步 · 右偏 1.18 m · 左偏 1.18 m</small><h3>车道保持</h3><p>仅凭前视图像和车身状态驶过校园 S 弯。选取一次修正方向的时刻，用中间图和指令解释判断。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、动力学</p><p><strong>验收条件　</strong>至少 36 帧前视采样，偏离不超过 3.66 m 并通过计时门。正式委托需同版程序从左右两侧通过。</p><p><strong>复盘　</strong>选择一次偏离，标记原图证据、处理后的图像、判断语句与转向响应。换一个起点复测。</p></article><article id="task-03"><small>任务 03　/　布局 A · 镜像布局 B</small><h3>施工绕行</h3><p>观察两处施工围挡，判断各自可通行的一侧，在绕行后回到原车道。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、超声波、里程计、动力学</p><p><strong>验收条件　</strong>实际读取相机或超声，两套布局均无碰撞，出口偏离 ≤ 1.1 m。正式委托须同版通过。</p><p><strong>复盘　</strong>比较两套布局的关键量测。通行侧决定发生在哪一帧？如何确认已越过围挡？</p></article><article id="task-04"><small>任务 04　/　日间 · 夕照</small><h3>自动泊车</h3><p>识别右侧 P04 空位，自己决定何时切换行驶方向和倒车阶段，将车完整停入车位。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、后视、超声波、里程计、动力学</p><p><strong>验收条件　</strong>实际读取右探头并倒车，车身完全入库，朝向误差 &lt; 10°，静止 2 s。</p><p><strong>复盘　</strong>标记空位起止帧和换向帧，解释无回波、有效近距离与停车条件的区别。</p></article><article id="task-05"><small>任务 05　/　轻微变速 · 明显变速</small><h3>弯道跟车</h3><p>在变速弯道上选择跟随目标，控制车距与行驶方向，跟随前车通过赤梁桥。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、雷达、前视、动力学</p><p><strong>验收条件　</strong>使用雷达，8–17 m 车距占比 &gt; 73%，终点车距在 8 与 16 m 之间，全程 3.5–40 m。</p><p><strong>复盘　</strong>展示一次目标选择过程，比较目标变化前后的距离、相对速度和实际车速。</p></article><article id="task-06"><small>任务 06　/　远端目标 · 近端目标</small><h3>紧急制动</h3><p>通过雷达判断前方目标的接近趋势，自主选择制动时机，在车尾前停稳。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、雷达、动力学</p><p><strong>验收条件　</strong>使用雷达，25 m 内车速曾超过 6 m/s，主动制动，余距 1–5 m，停稳 0.83 s。</p><p><strong>复盘　</strong>在同一时间线上标出风险出现、发出制动指令和完全停稳的时间。</p></article><article id="task-07"><small>任务 07　/　日间 · 夕照</small><h3>漂移恢复</h3><p>设计手刹与转向控制，让车辆进入侧滑，再恢复稳定直行。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、里程计、动力学、前视</p><p><strong>验收条件　</strong>车速 &gt; 6 m/s 且侧滑角绝对值 &gt; 0.235 rad 累计超过 0.24 s，再以 &gt; 3 m/s、侧滑角 &lt; 0.046 rad 保持 0.73 s。</p><p><strong>复盘　</strong>比较进入与退出侧滑的车速、侧滑角和偏航角速度，解释手刹作用。</p></article><article id="task-08"><small>任务 08　/　日间 · 夕照</small><h3>坡道飞跃</h3><p>通过跳台并在绿色区域着地，控制车辆在场地尽头前停住。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、里程计、动力学、前视</p><p><strong>验收条件　</strong>腾空 &gt; 0.28 s，在绿区触地且未越过场地终线时刹停。</p><p><strong>复盘　</strong>用接地信号和高度标记起跳与落地，解释着地后的控制。</p></article><article id="task-09"><small>任务 09　/　日间 · 夕照</small><h3>自定义挑战</h3><p>自行设计控制程序，按顺序通过青色检查点，避开围挡。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、前视、后视、超声波、雷达、里程计、动力学</p><p><strong>验收条件　</strong>依次进入所有检查点的 2.5 m 半径内，无碰撞、无越界。</p><p><strong>复盘　</strong>交换场地再复测，解释最容易发生碰撞的位置和改善依据。</p></article><article id="task-10"><small>任务 10　/　三圈 · 统一赛况</small><h3>嘉陵杯</h3><p>三圈连续计时。任选一圈由右侧 PIT 进站，青框停稳 2 秒再出站。第二圈跟车，末圈应急停车。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、后视、超声波、雷达、里程计、动力学</p><p><strong>验收条件　</strong>使用前视与雷达，按序过门，无碰撞。进站沿车道停稳，从出口回主路。跟车净距 5–27 m 至少一半时间。主动刹停留 1–8 m。</p><p><strong>复盘　</strong>对照每圈进站耗时、跟车距离和实际制动余距。</p></article></section></main>
+  <div class="api"><article><small>基础</small><h3>Car() → Car</h3><p>从 carlab 导入。无参数，每次运行只创建一辆，重复创建触发 RuntimeError。除设备开关外，读写须在 step 成功后进行，否则 RuntimeError。</p><pre><code>car = Car()</code></pre></article><article><small>基础</small><h3>car.step() → bool</h3><p>无参数。提交上一周期的最后一条指令，等待下一次采样。True 表示可读写，任务自然结束返回 False。暂停时阻塞，界面单步只放行一轮。主动停止、异常和超时直接终止线程。</p><pre><code>available = car.step()</code></pre></article><article><small>基础</small><h3>car.frame · car.time · car.dt</h3><p>只读采样属性。帧号 int 从 0 递增，仿真时间 float 从 0 s 起，周期固定 0.05 s。首帧前 frame 为 −1。物理频率 120 Hz。</p><pre><code>stamp = (car.frame, car.time, car.dt)</code></pre></article><article><small>基础</small><h3>car.speed · car.steering</h3><p>只读 float。实际车速 m/s，前进为正，倒车为负。实测前轮角 rad，右正左负，范围 ±π/5。受加速度和转向速率限制。首帧前均为 0。</p><pre><code>state = (car.speed, car.steering)</code></pre></article><article><small>按键　/　需要键盘权限</small><h3>car.focused → bool</h3><p>当前采样时仿真视窗是否获得键盘焦点。未聚焦时所有键都为 False。点击场景重新聚焦，切换焦点会清空按键。</p><pre><code>focus = car.focused</code></pre></article><article><small>按键　/　需要键盘权限</small><h3>car.key_pressed(code: str) → bool</h3><p>传入键盘物理 code，1–48 个字符，区分大小写。可用 KeyA…KeyZ、Digit0…9、ArrowUp、Space、ShiftLeft 等。未按下或未知码返回 False，参数无效引发 ValueError。Esc 保留给暂停。</p><pre><code>down = car.key_pressed("KeyI")</code></pre></article><article><small>执行</small><h3>car.drive(speed, steering, handbrake=False) → None</h3><p>目标速度 float −7…27 m/s，负数倒车，车型前进上限分别是 21、19、27。前轮角 float ±π/5 rad，右正左负。可选手刹 bool。非实数或手刹类型错误为 TypeError，超限或非有限值为 ValueError。每帧最后一次写入生效，缺省指令为零速零舵。</p><pre><code>car.drive(0.0, 0.0)</code></pre></article><article><small>执行</small><h3>car.stop() → None</h3><p>无参数。本周期请求行车制动并回正，目标速度为 0，刹停需要距离。工具栏停止则立即撤销驱动、结束程序和冻结车辆。</p><pre><code>car.stop()</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.open_camera(name: str) → None</h3><p>front 前视、rear 后视，可重复打开，下次 step 开始采样。未知名称 ValueError，无权限 PermissionError。面板预览与程序开关独立。</p><pre><code>car.open_camera("front")</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.read_camera(name: str) → Frame | None</h3><p>front 或 rear。未打开 RuntimeError，尚未采样或本周期重复读取为 None。Frame.image 为可写 uint8 数组，形状 (126,224,3)，通道 BGR，左上原点，索引 [行,列]。frame 是整数帧号，time 为秒。垂直视场 58°。</p><pre><code>frame = car.read_camera("front")</code></pre></article><article><small>视觉　/　需要前视权限</small><h3>car.close_camera(name: str) → None</h3><p>front 或 rear。关闭采样，重复关闭无影响，未知名 ValueError。</p><pre><code>car.close_camera("front")</code></pre></article><article><small>测距　/　需要超声波权限</small><h3>car.read_ultrasonic(direction: str) → Echo</h3><p>front 前、rear 后、left 左、right 右、fl 左前、fr 右前。返回 direction、distance 浮点米、valid 布尔值和 time 秒。单射线量程 [0,14) m，无回波为 None 且 valid=False，0 为接触。未知方向 ValueError。</p><pre><code>echo = car.read_ultrasonic("left")</code></pre></article><article><small>测距　/　需要雷达权限</small><h3>car.read_radar() → list[Detection]</h3><p>无参数，空列表表示未探测目标。中心距 ≤ 88 m、方位 ±54° 内的仿真目标。每项 distance 为非负净距估计 m，bearing 为方位 rad 右正，rate 为径向速度 m/s 接近为负，time 为秒。列表不提供目标类别或跟随对象。</p><pre><code>detections = car.read_radar()</code></pre></article><article><small>车身　/　需要里程计权限</small><h3>car.read_odometry() → Odometry</h3><p>无参数。distance 为非负累计路程，signed 为有符号路程，forward、right 为起步坐标系的前、右位移，单位 m。yaw 为相对起步航向 rad，右转为正，范围 ±π。</p><pre><code>odom = car.read_odometry()</code></pre></article><article><small>车身　/　需要动力学权限</small><h3>car.read_dynamics() → Dynamics</h3><p>无参数。speed m/s、steering rad、yaw_rate 偏航角速度 rad/s、slip 侧滑角 rad、acc 纵向与 lateral 横向加速度 m/s²。前、右为正。height 离地高度 ≥ 0 m，pitch 俯仰角 rad 抬头为正，grounded 接地 bool。为实测仿真量。</p><pre><code>body = car.read_dynamics()</code></pre></article><article><small>调试</small><h3>print(*objects) → None</h3><p>Python 内置输出，任意可打印对象，默认空格分隔、换行。每周期显示前 24 行，每行最多 512 字符。未换行的内容可能延迟显示。</p><pre><code>print(car.time)</code></pre></article><article><small>调试</small><h3>show_image(name: str, image: ndarray) → None</h3><p>从 carlab 导入。名称 1–32 字符，图像为 uint8 灰度、BGR 或 BGRA，高 1–480、宽 1–640。每帧最多 4 路，同名覆盖。类型错误 TypeError，名称、形状或数量不符 ValueError。</p><pre><code>show_image("观察", image)</code></pre></article><article><small>调试</small><h3>plot(name: str, value: float) → None</h3><p>从 carlab 导入。名称 1–32 字符，数值单位自定。每帧最多 16 路，同名覆盖。非数值 TypeError，非有限值、名称或数量不符 ValueError。</p><pre><code>plot("车速", car.speed)</code></pre></article><article><small>挑战老师　/　需要前视权限</small><h3>SignNet().predict(image)</h3><p>仅用于挑战老师。先在读牌实验室训练或导入 signs.json。循环外创建一次模型，传入原始 BGR 图像。返回 (类别, (x, y, 宽, 高), 均方根误差) 或 None。类别为字符串 30、50、left 或 right，误差越小表示越接近训练图像。</p><pre><code>from signnet import SignNet
+net = SignNet()
+# 在读取相机之后
+result = net.predict(frame.image)</code></pre></article></div></section>
+<section id="s12"><h2><span>12</span>十一项任务验收条件</h2>
+<p>正式计时的项目按第 05 节的规则验收。调试时可以单独选择工况。每项练习后，保留能解释一次决策的原始数据、程序行、控制指令与车辆响应。</p><article id="task-01"><small>任务 01　/　日间 · 夕照</small><h3>键盘驾驶</h3><p>完成场内交接。自选按键控制前进、倒车、转向和停车，处理相反按键同时按下的情况。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘</p><p><strong>验收条件　</strong>前进越白线 → 倒过黄线 → 右转入青框 → 松开所有键，零速指令停稳 0.65 s。</p><p><strong>复盘　</strong>为什么这样分配按键？相反方向按键同时按下时会怎样？松开后多久停住？</p></article><article id="task-02"><small>任务 02　/　居中起步 · 右偏 1.18 m · 左偏 1.18 m</small><h3>车道保持</h3><p>仅凭前视图像和车身状态驶过校园 S 弯。选取一次修正方向的时刻，用中间图和指令解释判断。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、动力学</p><p><strong>验收条件　</strong>至少 36 帧前视采样，偏离不超过 3.66 m 并通过计时门。正式委托需同版程序从左右两侧通过。</p><p><strong>复盘　</strong>选择一次偏离，标记原图证据、处理后的图像、判断语句与转向响应。换一个起点复测。</p></article><article id="task-03"><small>任务 03　/　布局 A · 镜像布局 B</small><h3>施工绕行</h3><p>观察两处施工围挡，判断各自可通行的一侧，在绕行后回到原车道。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、超声波、里程计、动力学</p><p><strong>验收条件　</strong>实际读取相机或超声，两套布局均无碰撞，出口偏离 ≤ 1.1 m。正式委托须同版通过。</p><p><strong>复盘　</strong>比较两套布局的关键量测。通行侧决定发生在哪一帧？如何确认已越过围挡？</p></article><article id="task-04"><small>任务 04　/　日间 · 夕照</small><h3>自动泊车</h3><p>识别右侧 P04 空位，自己决定何时切换行驶方向和倒车阶段，将车完整停入车位。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、后视、超声波、里程计、动力学</p><p><strong>验收条件　</strong>实际读取右探头并倒车，车身完全入库，朝向误差 &lt; 10°，静止 2 s。</p><p><strong>复盘　</strong>标记空位起止帧和换向帧，解释无回波、有效近距离与停车条件的区别。</p></article><article id="task-05"><small>任务 05　/　轻微变速 · 明显变速</small><h3>弯道跟车</h3><p>在变速弯道上选择跟随目标，控制车距与行驶方向，跟随前车通过赤梁桥。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、雷达、前视、动力学</p><p><strong>验收条件　</strong>使用雷达，8–17 m 车距占比 &gt; 73%，终点车距在 8 与 16 m 之间，全程 3.5–40 m。</p><p><strong>复盘　</strong>展示一次目标选择过程，比较目标变化前后的距离、相对速度和实际车速。</p></article><article id="task-06"><small>任务 06　/　远端目标 · 近端目标</small><h3>紧急制动</h3><p>通过雷达判断前方目标的接近趋势，自主选择制动时机，在车尾前停稳。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、雷达、动力学</p><p><strong>验收条件　</strong>使用雷达，25 m 内车速曾超过 6 m/s，主动制动，余距 1–5 m，停稳 0.83 s。</p><p><strong>复盘　</strong>在同一时间线上标出风险出现、发出制动指令和完全停稳的时间。</p></article><article id="task-07"><small>任务 07　/　日间 · 夕照</small><h3>漂移恢复</h3><p>设计手刹与转向控制，让车辆进入侧滑，再恢复稳定直行。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、里程计、动力学、前视</p><p><strong>验收条件　</strong>车速 &gt; 6 m/s 且侧滑角绝对值 &gt; 0.235 rad 累计超过 0.24 s，再以 &gt; 3 m/s、侧滑角 &lt; 0.046 rad 保持 0.73 s。</p><p><strong>复盘　</strong>比较进入与退出侧滑的车速、侧滑角和偏航角速度，解释手刹作用。</p></article><article id="task-08"><small>任务 08　/　日间 · 夕照</small><h3>坡道飞跃</h3><p>通过跳台并在绿色区域着地，控制车辆在场地尽头前停住。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、里程计、动力学、前视</p><p><strong>验收条件　</strong>腾空 &gt; 0.28 s，在绿区触地且未越过场地终线时刹停。</p><p><strong>复盘　</strong>用接地信号和高度标记起跳与落地，解释着地后的控制。</p></article><article id="task-09"><small>任务 09　/　日间 · 夕照</small><h3>自定义挑战</h3><p>自行设计控制程序，按顺序通过青色检查点，避开围挡。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、键盘、前视、后视、超声波、雷达、里程计、动力学</p><p><strong>验收条件　</strong>依次进入所有检查点的 2.5 m 半径内，无碰撞、无越界。</p><p><strong>复盘　</strong>交换场地再复测，解释最容易发生碰撞的位置和改善依据。</p></article><article id="task-10"><small>任务 10　/　三圈 · 统一赛况</small><h3>嘉陵杯</h3><p>三圈连续计时。任选一圈由右侧 PIT 进站，青框停稳 2 秒再出站。第二圈跟车，末圈应急停车。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、后视、超声波、雷达、里程计、动力学</p><p><strong>验收条件　</strong>使用前视与雷达，按序过门，无碰撞。进站沿车道停稳，从出口回主路。跟车净距 5–27 m 至少一半时间。主动刹停留 1–8 m。</p><p><strong>复盘　</strong>对照每圈进站耗时、跟车距离和实际制动余距。</p></article><article id="task-11"><small>任务 11　/　挑战老师</small><h3>挑战老师</h3><p>驾驶巡山 01。读限速牌，过测速线后保持限速 38 m。自由选 A / B，汇合后按箭头绕过围挡。</p><p><strong>可用输入　</strong>时间、实测车速与舵角、前视、后视、超声波、雷达、里程计、动力学</p><p><strong>验收条件　</strong>依次过门。超速、导向错误、碰撞、越界每次 +5 s。滨江弯稳定漂移可获 100 分和短时加速。</p><p><strong>复盘　</strong>比较两条路径的分段与罚时。尝试训练标志分类器，观察识别距离对制动时机的影响。</p></article></section></main>
 </div>
-<footer><div class="wrap"><span>CARLAB 3.1　 /　 AlphaNull 智能汽车实验室</span><a href="#home">返回顶部 ↑</a></div></footer>
+<footer><div class="wrap"><span>CARLAB 3.2　 /　 AlphaNull 智能汽车实验室</span><a href="#home">返回顶部 ↑</a></div></footer>
 <dialog aria-label="点击图片或按 Esc 返回"><img alt=""></dialog>
 <script>
 const select = s => document.querySelector(s)

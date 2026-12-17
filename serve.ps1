@@ -57,13 +57,21 @@ public class CarLabStatic {
  }
 }
 '@
-$url="http://127.0.0.1:$Port/"
-try {
- [CarLabStatic]::Start($folder,$Port)
-} catch {
- $existing=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3
- if ($existing.Content -match 'CARLAB 3\.1' -and -not $NoBrowser) { Start-Process -FilePath $url; exit 0 }
- throw 'Port already in use. Choose a different -Port.'
+while ($true) {
+ $url="http://127.0.0.1:$Port/"
+ try {
+  [CarLabStatic]::Start($folder,$Port)
+  break
+ } catch {
+  $existing=Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 3
+  if ($existing.Content -match 'CARLAB 3\.2' -and -not $NoBrowser) { Start-Process -FilePath $url; exit 0 }
+  if ($Port -eq 5188 -and $existing.Content -match 'CARLAB 3\.1') {
+   Write-Host "CARLAB 3.1 is active. Using 5189 with separate browser storage."
+   $Port=5189
+   continue
+  }
+  throw 'Port already in use. Choose a different -Port.'
+ }
 }
 Write-Host "CARLAB  $url  |  Keep this window open. Press Ctrl+C to stop."
 if (-not $NoBrowser) { Start-Process -FilePath $url }

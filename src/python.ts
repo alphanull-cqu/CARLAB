@@ -100,12 +100,12 @@ export class Python {
       }, ms)
     })
   }
-  async start(code: string, devices: string[], tracing: boolean) {
+  async start(code: string, devices: string[], tracing: boolean, weights?: string) {
     const ready = await this.ready
     if (ready.kind !== 'ready') return ready
     this.port = new SharedArrayBuffer(65536 + 224 * 126 * 8)
     const next = this.listen()
-    this.worker.postMessage({ code, devices, tracing, buffer: this.port })
+    this.worker.postMessage({ code, devices, tracing, weights, buffer: this.port })
     return next
   }
   step(input: Inputs | undefined, photos: Record<string, Uint8Array> = {}) {

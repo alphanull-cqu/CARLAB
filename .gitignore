@@ -18,3 +18,9 @@ teacher/bin/
 嘉陵杯记录.jsonl
 *.xlsx
 release/
+
+league/bin/
+league-data/
+league/data/
+参赛码-*.txt
+league/league-data/

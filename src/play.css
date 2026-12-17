@@ -1,0 +1,241 @@
+#lounge button.jlStart,
+#ui #tools .jlStart {
+  color: #51f0d2;
+  border-color: #307465;
+  background: #0e3a3d;
+  border-radius: 6px;
+  font-weight: 700;
+}
+#lounge .jlStart {
+  width: 100%;
+  margin-top: 9px;
+  padding: 9px;
+}
+#bench #playButton,
+#bench #labButton {
+  color: #72ead5;
+}
+#bench #jlSwap {
+  color: #ffd578;
+}
+#playMap {
+  position: absolute;
+  top: calc(var(--head) + 92px);
+  left: 13px;
+  width: clamp(94px, 10vw, 165px);
+  border-radius: 10px;
+  pointer-events: none;
+  border: 1px solid #59819068;
+  opacity: 0.91;
+}
+body.coding #playMap,
+body.jlmode #variant,
+body.jlmode [data-act='map']:is(#bench button) {
+  display: none;
+}
+body.jlmode #raceStrip b.cyan {
+  font:
+    600 13px 'Microsoft YaHei',
+    sans-serif;
+  color: #3feccc;
+}
+body.jlmode #raceStrip {
+  gap: 9px;
+  border-color: #32e7c3;
+  max-width: calc(var(--left) - 30px);
+}
+body.jlmode #raceStrip span {
+  font: 600 14px Consolas;
+}
+.jl {
+  font:
+    14px/1.7 'Microsoft YaHei',
+    sans-serif;
+  color: #cbdeea;
+}
+.jlcols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) 1fr;
+  align-items: center;
+  gap: 28px;
+}
+.jl canvas {
+  display: block;
+  width: 100%;
+  border-radius: 9px;
+  background: #081724;
+}
+.jlroute {
+  background: linear-gradient(140deg, #0c2333, #061423);
+  border: 1px solid #304a59;
+  border-radius: 10px;
+  padding: 4px;
+}
+.jl .jlroute p {
+  text-align: center;
+  letter-spacing: 2px;
+  margin: 7px;
+}
+.jl .jlkicker {
+  font: 700 14px Consolas;
+  letter-spacing: 2px;
+  color: #37dfc2;
+}
+.jl h2 {
+  color: #f4fbff;
+  margin: 9px 0 16px;
+  font-size: clamp(18px, 1.8vw, 28px);
+  line-height: 1.3;
+}
+.jl .jltimes {
+  display: flex;
+  gap: 15px 25px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: #102b39;
+  border-radius: 8px;
+  border-left: 3px solid #3ee6c5;
+  color: #9fbacb;
+  font-size: 13px;
+}
+.jl .jltimes b {
+  display: block;
+  font:
+    700 clamp(17px, 1.55vw, 25px)/1.5 Consolas,
+    'Microsoft YaHei';
+  color: white;
+}
+.jl ol {
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+.jl li {
+  margin: 7px 0;
+}
+.jl li b {
+  font-family: Consolas;
+  display: inline-block;
+  width: 32px;
+  color: #ffcb5b;
+}
+.jl li:nth-child(2) b,
+.jl em,
+.jl a,
+.jl .fast,
+.jl .jltimes b.fast,
+#prediction {
+  color: #46e6c6;
+}
+.jl li:nth-child(3) b {
+  color: #70ccff;
+}
+.jl li:last-child b {
+  color: #c6a3ff;
+}
+.jl strong,
+.jl .slow,
+.jl .jltimes b.slow {
+  color: #ff9978;
+}
+.jl p,
+.jl .foot span {
+  font-size: 13px;
+  color: #9ebacc;
+}
+.jl .jlrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.jl .foot {
+  border-top: 1px solid #304655;
+  padding-top: 16px;
+  margin-top: 18px;
+}
+.jl .foot span {
+  margin-left: auto;
+}
+.jl #sample {
+  image-rendering: pixelated;
+}
+.jl input,
+.jl select {
+  padding: 8px;
+  max-width: 100%;
+  background: #081824;
+  color: #d9e9f8;
+  border: 1px solid #365369;
+  border-radius: 5px;
+}
+.jl label {
+  display: inline-block;
+  margin: 5px 0 12px;
+}
+.jl input[type='range'] {
+  vertical-align: middle;
+  width: 155px;
+}
+.jl #jlUrl {
+  min-width: 235px;
+}
+.jl .jlscroll {
+  overflow: auto;
+}
+.jl table {
+  width: 100%;
+  font-family: Consolas, 'Microsoft YaHei';
+  white-space: nowrap;
+}
+.jl th,
+.jl td {
+  text-align: left;
+  font-size: 15px;
+  padding: 9px;
+}
+.jl td small {
+  display: block;
+  font-size: 14px;
+}
+.jl #labNote {
+  color: #ffcc73;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1190px) {
+  body.jlmode #pyState,
+  body.jlmode #bench .labhead .logo {
+    display: none;
+  }
+  #tools .caption {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .jlcols {
+    grid-template-columns: 1fr;
+  }
+  body.jlmode #assignment {
+    display: none;
+  }
+  .jlroute {
+    max-width: 440px;
+    margin: auto;
+  }
+}
+@media (max-height: 670px) {
+  #playMap {
+    width: 80px;
+  }
+  .jl h2 {
+    margin: 4px 0 10px;
+  }
+  .jl li {
+    margin: 4px 0;
+  }
+  .jl .foot {
+    margin-top: 8px;
+    padding-top: 9px;
+  }
+}

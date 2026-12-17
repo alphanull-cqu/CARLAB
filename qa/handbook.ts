@@ -21,7 +21,7 @@ ${instructions[i]}
   .join('\n')
 writeFileSync(
   target + '01-学生任务单.md',
-  '# CARLAB 3.1 · 实训任务单\n\n每项任务提交自己的完整程序、运行报告和一次关键决策的证据。记录你读到的数据、做出判断的语句、发出的指令和车辆实际响应。代码行数不计分。\n\n' +
+  '# CARLAB 3.2 · 实训任务单\n\n每项任务提交自己的完整程序、运行报告和一次关键决策的证据。记录你读到的数据、做出判断的语句、发出的指令和车辆实际响应。代码行数不计分。\n\n' +
     tasksText,
 )
 
@@ -44,7 +44,7 @@ items.push({
 })
 items.push({
   num: '12',
-  title: '十项任务验收条件',
+  title: '十一项任务验收条件',
   html:
     `<p>正式计时的项目按第 05 节的规则验收。调试时可以单独选择工况。每项练习后，保留能解释一次决策的原始数据、程序行、控制指令与车辆响应。</p>` +
     tasks
@@ -83,4 +83,4 @@ const offline = page.replace(
   /src="(images\/[\w-]+\.jpg)"/g,
   (_, path) => 'src="data:image/jpeg;base64,' + readFileSync('docs/' + path).toString('base64') + '"',
 )
-writeFileSync('release/CARLAB-3.1-Manual.html', offline)
+writeFileSync('release/CARLAB-3.2-Manual.html', offline)

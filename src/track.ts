@@ -158,6 +158,7 @@ export const tasks = [
   '坡道飞跃',
   '自定义挑战',
   '嘉陵杯',
+  '挑战老师',
 ]
 export const names = ['巡山 01', '勘路 02', '凌峰 03']
 export type Block = {

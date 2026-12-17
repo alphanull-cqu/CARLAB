@@ -1,3 +1,4 @@
+import { ChallengeSim, challenge as mode, season } from './challenge'
 import type { Report, Tick } from './report'
 import { Simulation } from './sim'
 import { PortSim } from './circuit'
@@ -76,6 +77,7 @@ export function eligible(r: Report) {
   )
 }
 export function verifyRun(r: Report) {
+  const duel = r.stage === mode
   const port = r.stage === 9
   if (port) {
     if (
@@ -91,8 +93,11 @@ export function verifyRun(r: Report) {
       Math.abs(r.stats.time - r.steps / 120) > 1e-6
     )
       return false
+  } else if (duel) {
+    if (r.rules !== season || r.idCar !== 0 || r.trial || !r.success || !r.attempt || !r.challenge)
+      return false
   } else if (!eligible(r)) return false
-  const sim = port ? new PortSim() : new Simulation(r.stage, r.variant, 0)
+  const sim = duel ? new ChallengeSim() : port ? new PortSim() : new Simulation(r.stage, r.variant, 0)
   const points: number[] = []
   for (const t of r.ticks) {
     if (
@@ -134,6 +139,7 @@ export function verifyRun(r: Report) {
     )
       return false
   }
+  if (sim instanceof ChallengeSim) return JSON.stringify(sim.score()) === JSON.stringify(r.challenge)
   if (sim instanceof PortSim)
     return (
       JSON.stringify(sim.sectors) === JSON.stringify(r.cup!.sectors) &&
@@ -161,7 +167,7 @@ export type Entry = Pick<
   | 'stats'
   | 'message'
   | 'version'
-> & { sourceHash?: string; valid: boolean }
+> & { challenge?: Report['challenge']; sourceHash?: string; valid: boolean }
 export function summary(r: Report, valid: boolean): Entry {
   const {
     id,
@@ -203,6 +209,7 @@ export function summary(r: Report, valid: boolean): Entry {
     message,
     version,
     sourceHash,
+    challenge: r.stage === mode && valid ? r.challenge : undefined,
     valid: valid && !!eligible(r),
   }
 }

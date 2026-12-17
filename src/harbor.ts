@@ -1,9 +1,10 @@
+import { playfield } from './playfield'
 import * as T from 'three'
 import { Batch, mesh, group, label, grain, ink, grid, canvas, box, light, PI } from './art'
 import { random, vec, angle } from './track'
 import { spot, lapLength as length, gates } from './circuit'
 
-export function harbor(scene: T.Scene) {
+export function harbor(scene: T.Scene, duel = false) {
   const port = group(scene),
     build = new Batch(port),
     paint = new Batch(port),
@@ -40,15 +41,23 @@ export function harbor(scene: T.Scene) {
   deck(-5.75, 5.75, 0, asphalt)
   for (const side of [-1, 1]) {
     const near = side * 5.65
-    const pieces =
-      side > 0
+    const pieces = duel
+      ? side > 0
+        ? [[0, length]]
+        : [
+            [0, 366],
+            [392, 501],
+            [531, length],
+          ]
+      : side > 0
         ? [
             [0, 26],
             [205, length],
           ]
         : [[0, length]]
-    deck(side * 5.05, side * 5.28, 0.019, lime)
+    if (!duel) deck(side * 5.05, side * 5.28, 0.019, lime)
     for (const [from, to] of pieces) {
+      if (duel) deck(side * 5.05, side * 5.28, 0.019, lime, from, to)
       deck(near, near + side * 1.05, -0.024, stone, from, to)
       deck(near, near + side * 0.87, 0.013, blue, from, to)
       mesh(
@@ -69,7 +78,7 @@ export function harbor(scene: T.Scene) {
         }
         if ((s - from) % 21 === 0) {
           const turn = angle(spot(s + 12).yaw - spot(s - 3).yaw)
-          if (turn * side < -0.31) {
+          if (turn * side < -0.31 && !(duel && s >= 385 && s < 399)) {
             const m = pt(6.03, 0, 1.87)
             label(
               port,
@@ -98,7 +107,7 @@ export function harbor(scene: T.Scene) {
     }
     if (s % 30 === 0) {
       const side = s % 60 === 0 || s < 220 ? -1 : 1
-      if ((s > 507 && s < 550) || (s > 696 && s < 780)) continue
+      if ((duel && s >= 360 && s <= 540 && side < 0) || (s > 507 && s < 550) || (s > 696 && s < 780)) continue
       const a = spot(s, 6.14 * side).p,
         t = spot(s, 6.14 * side, 8.4).p,
         e = spot(s, 3.47 * side, 9.2).p
@@ -107,25 +116,28 @@ export function harbor(scene: T.Scene) {
       metal.cube(ivory, e.x, e.y, e.z, 1.7, 0.11, 0.42, -yaw)
     }
   }
-  // Pit entry and return lane share the same footprint as the collision surface.
-  mesh(
-    port,
-    grid(1, 1, (i, j) => vec(i ? 100 : -79, 6.982, j ? 109 : 131), 18, 2.2),
-    asphalt,
-  )
-  for (const z of [122.4, 127.6]) paint.cube(0x0af8c1, 16, 7.024, z, 12, 0.03, 0.21)
-  for (const x of [10, 22]) paint.cube(0x0af8c1, x, 7.024, 125, 0.21, 0.03, 5.2)
-  for (let x = -76; x <= 98; x += 4) {
-    paint.cube(ivory, x, 7, 129.7, 3.4, 0.032, 0.15)
-    if (x < -25 || x > 49) paint.cube(0xffb42c, x, 7, 124.8, 1.85, 0.026, 0.18)
-  }
-  for (const [x, title] of [
-    [-41, 'PIT IN　↗'],
-    [16, 'P 01　 /　2 s'],
-    [64, '↖　OUT'],
-  ] as const) {
-    label(port, title, x, 9.72, 130.52, 6.1, 1.29, PI, '#063c45', '#64ffe4')
-    build.cube(dark, x, 8.55, 130.75, 0.16, 3.13, 0.22)
+  if (duel) playfield(port, asphalt, stone)
+  else {
+    // Pit entry and return lane share the same footprint as the collision surface.
+    mesh(
+      port,
+      grid(1, 1, (i, j) => vec(i ? 100 : -79, 6.982, j ? 109 : 131), 18, 2.2),
+      asphalt,
+    )
+    for (const z of [122.4, 127.6]) paint.cube(0x0af8c1, 16, 7.024, z, 12, 0.03, 0.21)
+    for (const x of [10, 22]) paint.cube(0x0af8c1, x, 7.024, 125, 0.21, 0.03, 5.2)
+    for (let x = -76; x <= 98; x += 4) {
+      paint.cube(ivory, x, 7, 129.7, 3.4, 0.032, 0.15)
+      if (x < -25 || x > 49) paint.cube(0xffb42c, x, 7, 124.8, 1.85, 0.026, 0.18)
+    }
+    for (const [x, title] of [
+      [-41, 'PIT IN　↗'],
+      [16, 'P 01　 /　2 s'],
+      [64, '↖　OUT'],
+    ] as const) {
+      label(port, title, x, 9.72, 130.52, 6.1, 1.29, PI, '#063c45', '#64ffe4')
+      build.cube(dark, x, 8.55, 130.75, 0.16, 3.13, 0.22)
+    }
   }
   for (let i = 0; i < 16; i++)
     for (let j = 0; j < 2; j++)
@@ -141,7 +153,12 @@ export function harbor(scene: T.Scene) {
     const u = spot(s - 0.444, 0, 6.17).p
     label(
       port,
-      ['///　嘉陵智港　 JIALING CUP', 'S1　 /　 江岸高架', 'S2　 /　 峡湾弯道', 'S3　 /　 制动测试区'][n],
+      [
+        '///　嘉陵智港　 JIALING CUP',
+        'S1　 /　 江岸高架',
+        'S2　 /　 峡湾弯道',
+        duel ? 'S3　 /　 滨江折返' : 'S3　 /　 制动测试区',
+      ][n],
       u.x,
       u.y,
       u.z,
@@ -210,6 +227,7 @@ export function harbor(scene: T.Scene) {
     const p = (u: number, h: number, v: number) => vec(x + u * scale, 5.8 + h * scale, z + v * scale)
     const rust = 0xd65325,
       red = 0xff6b29
+    const hook = duel && z < 0 ? 6.5 : 17.5
     for (const side of [-1, 1]) {
       for (const v of [-10, 10]) {
         build.beam(dark, p(side * 8, 0.65, v - 5), p(side * 8, 0.65, v + 5), 1.3, 1.33)
@@ -222,11 +240,12 @@ export function harbor(scene: T.Scene) {
       for (const v of [-17, 24, 46]) metal.beam(dark, p(side * 4.8, 43, 3), p(side * 4.8, 25, v), 0.09)
       for (let t = -16; t < 47; t += 3)
         metal.beam(ivory, p(side * 4.8, 25.19, t), p(side * 4.8, 25.19, t + 3), 0.12, 0.13)
-      for (const k of [16, 19]) metal.beam(steel, p(side * 2.75, 24, k), p(side * 2.75, 16, k), 0.052)
+      for (const k of [hook - 1.5, hook + 1.5])
+        metal.beam(steel, p(side * 2.75, 24, k), p(side * 2.75, 16, k), 0.052)
     }
     for (let j = -17; j < 48; j += 5) build.beam(red, p(-4.8, 24, j), p(4.8, 24, j), 0.56, 0.52)
     build.beam(red, p(-4.8, 42.6, 3), p(4.8, 42.6, 3), 1.2, 1.2)
-    build.beam(amber, p(-3.4, 16, 17.5), p(3.4, 16, 17.5), 1.08, 3.76)
+    build.beam(amber, p(-3.4, 16, hook), p(3.4, 16, hook), 1.08, 3.76)
     build.beam(ivory, p(-5, 21.38, -12), p(5, 21.38, -12), 4.2, 7.6)
     const top = p(0, 21.62, -8)
     label(port, 'ALPHANULL', top.x, top.y, top.z, 8 * scale, 1.91 * scale, 0, '#f0e8d8', '#142638')
@@ -328,6 +347,8 @@ export function harbor(scene: T.Scene) {
   }
   for (let i = 0; i < 51; i++) {
     const x = i * 6 - 150
+    // The raised planters must end before the two bends, including the canopy clearance.
+    if (duel && (x < -126 || x > 132)) continue
     tree(x, 5.65, rand(87, 90), rand(3.4, 6.45))
     if (i % 3 === 0) {
       build.cube(ivory, x, 7, 98, 16, 0.54, 2.4)

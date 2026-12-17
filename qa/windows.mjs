@@ -20,6 +20,7 @@ include(common, [
   '教学资料/02-教师讲义与评分.md',
   '教学资料/03-嘉陵杯开赛说明.md',
   '教学资料/04-班级收成绩.md',
+  '教学资料/05-挑战老师.md',
 ])
 const hashes = []
 function save(name, bytes) {
@@ -41,6 +42,9 @@ include(student, [
   'dist/index.html',
   'dist/driver.js',
   'dist/carlab.py',
+  'dist/signnet.py',
+  'dist/train.js',
+  'dist/recognize.py',
 ])
 for (const dir of ['dist/assets', 'dist/python', '第三方许可']) {
   const files = readdirSync(dir, { withFileTypes: true }).filter(
@@ -51,6 +55,8 @@ for (const dir of ['dist/assets', 'dist/python', '第三方许可']) {
     files.map((f) => dir + '/' + f.name),
   )
 }
+student['标志识别/recognize.py'] = read('public/recognize.py')
+student['标志识别/signnet.py'] = read('public/signnet.py')
 save(prefix + 'Student.zip', zipSync(student, { level: 6 }))
 const teacher = {
   ...common,
@@ -74,6 +80,29 @@ for (const f of [
 ])
   teacher['bin/' + f] = read('teacher/bin/' + f)
 save(prefix + 'Teacher-x64.zip', zipSync(teacher, { level: 6 }))
+const league = {
+  'node.exe': read(process.execPath),
+  'Node-LICENSE.txt': read(process.argv[2]),
+  'Three-LICENSE.txt': read('node_modules/three/LICENSE'),
+  LICENSE: read('LICENSE'),
+  '启动说明.md': read('教学资料/05-挑战老师.md'),
+}
+for (const name of [
+  '启动排行榜.cmd',
+  '管理参赛码和基准.cmd',
+  'manage.ps1',
+  'Dockerfile',
+  '.dockerignore',
+  'compose.yaml',
+  'config.example',
+  'Caddyfile.example',
+  'bin/league.cjs',
+  'bin/index.html',
+  'bin/board.css',
+  'bin/screen.js',
+])
+  league[name] = read('league/' + name)
+save(prefix + 'League-x64.zip', zipSync(league, { level: 6 }))
 save(manual)
 writeFileSync('release/SHA256.txt', hashes.join('\n') + '\n')
 console.log(hashes.join('\n'))

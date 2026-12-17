@@ -15,6 +15,7 @@ export const instructions = [
   '通过跳台并在绿色区域着地，控制车辆在场地尽头前停住。',
   '自行设计控制程序，按顺序通过青色检查点，避开围挡。',
   '三圈连续计时。任选一圈由右侧 PIT 进站，青框停稳 2 秒再出站。第二圈跟车，末圈应急停车。',
+  '驾驶巡山 01。读限速牌，过测速线后保持限速 38 m。自由选 A / B，汇合后按箭头绕过围挡。',
 ]
 export const criteria = [
   '前进越白线 → 倒过黄线 → 右转入青框 → 松开所有键，零速指令停稳 0.65 s。',
@@ -27,6 +28,7 @@ export const criteria = [
   '腾空 > 0.28 s，在绿区触地且未越过场地终线时刹停。',
   '依次进入所有检查点的 2.5 m 半径内，无碰撞、无越界。',
   '使用前视与雷达，按序过门，无碰撞。进站沿车道停稳，从出口回主路。跟车净距 5–27 m 至少一半时间。主动刹停留 1–8 m。',
+  '依次过门。超速、导向错误、碰撞、越界每次 +5 s。滨江弯稳定漂移可获 100 分和短时加速。',
 ]
 export const variants = [
   ['日间', '夕照'],
@@ -39,6 +41,7 @@ export const variants = [
   ['日间', '夕照'],
   ['日间', '夕照'],
   ['三圈 · 统一赛况'],
+  ['挑战老师'],
 ]
 export const hardware: Record<string, string> = {
   keys: '键盘',
@@ -60,6 +63,7 @@ export const devices = [
   ['keys', 'odom', 'dynamics', 'front'],
   Object.keys(hardware),
   Object.keys(hardware).filter((device) => device !== 'keys'),
+  ['front', 'rear', 'ultra', 'radar', 'odom', 'dynamics'],
 ]
 export const access = (stage: number) =>
   '时间、实测车速与舵角、' + devices[stage].map((d) => hardware[d]).join('、')
@@ -74,6 +78,7 @@ export const reflection = [
   '用接地信号和高度标记起跳与落地，解释着地后的控制。',
   '交换场地再复测，解释最容易发生碰撞的位置和改善依据。',
   '对照每圈进站耗时、跟车距离和实际制动余距。',
+  '比较两条路径的分段与罚时。尝试训练标志分类器，观察识别距离对制动时机的影响。',
 ]
 type Entry = [string, string, string, string, string?]
 // Group, signature, semantics, isolated expression, required device.
@@ -194,6 +199,13 @@ export const api: Entry[] = [
     'plot(name: str, value: float) → None',
     '从 carlab 导入。名称 1–32 字符，数值单位自定。每帧最多 16 路，同名覆盖。非数值 TypeError，非有限值、名称或数量不符 ValueError。',
     'plot("车速", car.speed)',
+  ],
+  [
+    '挑战老师',
+    'SignNet().predict(image)',
+    '仅用于挑战老师。先在读牌实验室训练或导入 signs.json。循环外创建一次模型，传入原始 BGR 图像。返回 (类别, (x, y, 宽, 高), 均方根误差) 或 None。类别为字符串 30、50、left 或 right，误差越小表示越接近训练图像。',
+    'from signnet import SignNet\nnet = SignNet()\n# 在读取相机之后\nresult = net.predict(frame.image)',
+    'front',
   ],
 ]
 export const library =

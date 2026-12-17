@@ -170,6 +170,7 @@ export async function backup(p: Player) {
   // Classroom access stays bound to this installation, never to an imported file.
   const data = { ...p.data }
   delete data.classLink
+  for (const key of Object.keys(data)) if (key.startsWith('jl')) delete data[key]
   const header = '{"format":"CARLAB-3","player":' + JSON.stringify({ ...p, data }) + ',"reports":['
   const files: Blob[] = []
   let parts: BlobPart[] = [header],
@@ -255,7 +256,8 @@ export async function restore(file: File, validate: Validator, layout: (x: any) 
     return
   const data: Fields = {}
   for (const [k, x] of Object.entries(p.data)) {
-    if (/^lab2\.draft\.[0-9]$/.test(k) && typeof x === 'string' && x.length <= 100000) data[k] = x
+    if (k === 'signModel' && typeof x === 'string' && x.length <= 80000 && x) data.signModel = x
+    if (/^lab2\.draft\.(?:[0-9]|10)$/.test(k) && typeof x === 'string' && x.length <= 100000) data[k] = x
     if (k === 'course' && typeof x === 'string') data[k] = x.slice(0, 48)
     if (k === 'layout') data[k] = layout(x)
     if (k === 'legacyProgress' && Array.isArray(x)) data[k] = progress(x)
@@ -268,7 +270,7 @@ export async function restore(file: File, validate: Validator, layout: (x: any) 
     if ((k === 'parked' || k === 'moored') && x && typeof x === 'object') data[k] = x
     if (k === 'versions' && Array.isArray(x))
       data[k] = x.filter(
-        (v) => typeof v?.code === 'string' && Number.isInteger(v.stage) && v.stage >= 0 && v.stage <= 9,
+        (v) => typeof v?.code === 'string' && Number.isInteger(v.stage) && v.stage >= 0 && v.stage <= 10,
       )
   }
   const dest: Player = {
