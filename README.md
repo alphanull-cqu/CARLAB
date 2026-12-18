@@ -2,17 +2,23 @@
 
 **用自己写的 Python 驾驶一辆车。** 从第一次读到按键，到在嘉陵智港独立跑完三圈，学生在三维场地中调试程序，老师可以随时查看进度、复核轨迹和收取成绩。
 
-[**下载学生端**](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.0/CARLAB-3.2-Student.zip)　·　[**下载局域网教师主机（Windows x64）**](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.0/CARLAB-3.2-Teacher-x64.zip)　·　[离线手册](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.0/CARLAB-3.2-Manual.html)　·　[发布说明与校验值](https://github.com/alphanull-cqu/CARLAB/releases/tag/v3.2.0)
+[**下载学生端**](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.1/CARLAB-3.2-Student.zip)　·　[**下载局域网教师主机（Windows x64）**](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.1/CARLAB-3.2-Teacher-x64.zip)　·　[离线手册](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.1/CARLAB-3.2-Manual.html)　·　[发布说明与校验值](https://github.com/alphanull-cqu/CARLAB/releases/tag/v3.2.1)
 
 [**3.2 使用手册**](docs/guide.md)　·　[挑战老师与独立榜单](教学资料/05-挑战老师.md)　·　[打开跨班总榜](https://test.netdo.top/carlab-league/)
 
 ![嘉陵杯 · 挑战老师](docs/images/fork.jpg)
 
-## 新增「挑战老师」
+## 3.2.1 性能更新
+
+新版复用场景资源，按任务采集传感器数据，并支持局域网比赛无损二进制通信。原有 3.2 存档、Python 接口、120 Hz 物理步进和比赛规则继续适用。[查看实测对比与回归结果](docs/performance-3.2.md)。
+
+升级前请导出个人存档，教师请备份班级数据。学生端沿用原来的浏览器和端口即可继续使用本地档案。教师主机若更换目录，请在主机停止后迁移班级数据库与比赛记录。
+
+## 嘉陵杯 · 挑战老师
 
 从园区直接进入嘉陵智港。先练一圈，采集前视图，训练和导入读牌模型。正式三圈用相同的巡山 01，依次完成限速、自由选线、施工导向和可选漂移。每个有效违规事件加 5 秒。赛后可对照老师的核验分段，找出差距最大的路段。没有基准时仍可离线跑出个人最佳。
 
-学生端和教师局域网主机沿用原有功能。新跨班榜独立部署，按 120 Hz 复算控制记录。服务器不接收程序、模型或图片。校内直接打开[投屏网页](https://test.netdo.top/carlab-league/)，无需另开本地排行榜。仅自行搭建跨班榜时，管理员才需要下载[独立部署包](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.0/CARLAB-3.2-League-x64.zip)。
+学生端和教师局域网主机沿用原有功能。新跨班榜独立部署，按 120 Hz 复算控制记录。服务器不接收程序、模型或图片。校内直接打开[投屏网页](https://test.netdo.top/carlab-league/)，无需另开本地排行榜。仅自行搭建跨班榜时，管理员才需要下载[独立部署包](https://github.com/alphanull-cqu/CARLAB/releases/download/v3.2.1/CARLAB-3.2-League-x64.zip)。
 
 ## 第一次使用
 

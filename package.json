@@ -1,6 +1,6 @@
 {
   "name": "carlab-jialing",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "CARLAB · 智能汽车 Python 编程仿真实训平台",
   "scripts": {
     "test": "tsc --noEmit && tsx qa/verify.ts",
