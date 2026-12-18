@@ -117,6 +117,7 @@ export const barriers = (lap: number): Block[] => {
 export const gates = [0.315, 0.59, 0.855, 1].map((x) => Math.round(lapLength * x))
 export const portStages = ['发车直道', '高台施工区', '峡湾组合弯', '滨江折返']
 export class PortSim extends Simulation {
+  protected override includeFixtures = false
   override surface = portRoad
   lap = 1
   progress = 0

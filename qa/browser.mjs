@@ -6,7 +6,8 @@ import { join, resolve, extname, sep } from 'node:path'
 import assert from 'node:assert/strict'
 
 const puppeteer = createRequire(import.meta.url)('puppeteer-core')
-const dir = resolve(process.argv[2] || 'dist')
+const roots = [process.argv[2] || 'dist', process.argv[4]].filter(Boolean).map((path) => resolve(path))
+let dir = roots[0]
 const types = {
   '.js': 'text/javascript',
   '.css': 'text/css',
@@ -44,7 +45,10 @@ const browser = await puppeteer.launch({
   ],
 })
 try {
-  for (let i = 0; i < Number(process.argv[3] || 3); i++) {
+  for (let pass = 0; pass < Number(process.argv[3] || 3) * roots.length; pass++) {
+    const i = Math.floor(pass / roots.length)
+    const version = i % 2 ? roots.length - 1 - (pass % roots.length) : pass % roots.length
+    dir = roots[version]
     const context = await browser.createBrowserContext(),
       p = await context.newPage()
     const errors = []
@@ -91,7 +95,13 @@ try {
           heap: performance.memory.usedJSHeapSize,
         }
       })
-    const menu = await sample()
+    const session = await p.createCDPSession()
+    const retained = async () => {
+      await session.send('HeapProfiler.collectGarbage')
+      const { usedSize, backingStorageSize } = await session.send('Runtime.getHeapUsage')
+      return { usedSize, backingStorageSize }
+    }
+    const menu = { ...(await sample()), ...(await retained()) }
     const click = (a) =>
       p.evaluate((a) => {
         const el = [...document.querySelectorAll('[data-act="' + a + '"]')].find((b) => b.offsetWidth)
@@ -104,12 +114,17 @@ try {
     })
     await click('create')
     await p.waitForFunction(() => document.getElementById('lounge').hidden)
-    const park = await sample()
-    console.log(JSON.stringify({ menu, park }))
+    const park = { ...(await sample()), ...(await retained()) }
+    console.log(JSON.stringify({ version, menu, park }))
     if (i === 0) {
+      const snap = async (name) => {
+        if (process.env.CARLAB_SHOTS)
+          await p.screenshot({ path: join(process.env.CARLAB_SHOTS, version + '-' + name + '.png') })
+      }
+      await snap('park')
       await click('jlStart')
       await p.waitForSelector('#jlMap')
-      console.log('dock', await sample())
+      console.log('dock', version, JSON.stringify({ ...(await sample()), ...(await retained()) }))
       await click('jlLens')
       await p.waitForSelector('#sample')
       assert(await p.evaluate(() => document.getElementById('sample').width > 0))
@@ -117,7 +132,36 @@ try {
       await p.waitForFunction(() => document.getElementById('pyState').textContent.includes('CPython'), {
         timeout: 90000,
       })
-      console.log('Python ready, lens ready')
+      await p.waitForSelector('.cm-content')
+      await p.click('.cm-content')
+      await p.keyboard.down('Control')
+      await p.keyboard.press('a')
+      await p.keyboard.up('Control')
+      await p.keyboard.sendCharacter(
+        'from carlab import Car\ncar = Car()\nwhile car.step():\n    print("CHECK", car.speed)\n',
+      )
+      await snap('bench')
+      await click('run')
+      try {
+        await p.waitForFunction(() => document.getElementById('console').textContent.includes('CHECK'), {
+          timeout: 20000,
+        })
+      } catch (err) {
+        console.error(await p.evaluate(() => document.getElementById('console').textContent.slice(-460)))
+        throw err
+      }
+      await p.waitForFunction(
+        () => document.getElementById('console').textContent.split('CHECK').length >= 4,
+      )
+      await click('stop')
+      await click('records')
+      const open = await p.waitForSelector('#overlay [data-act^="detail:"]', { timeout: 8000 })
+      await open.click()
+      await p.waitForSelector('#trail')
+      await click('play')
+      await p.waitForFunction(() => +document.getElementById('scrub').value > 0)
+      await click('close')
+      console.log('CPython commands, lens, saved report and playback OK')
     }
     assert.deepEqual(errors, [])
     await context.close()

@@ -69,11 +69,9 @@ function compare(stage, variant, ticks) {
       next.observe(b, t.input, t.reads, t.cmd)
     }
     const read = (e, s) => e.measure(s, e.devices[stage], [], true, samples, [])
-    // The release's mountain fixtures polluted the port radar. Filter these ONLY
-    // for measuring sensors, not during any comparison of the physics steps.
-    const source = stage === 10 ? Object.assign(Object.create(a), { obstacles: () => a.blocks }) : a
-    assert.deepEqual(read(next, b), read(base, source))
+    assert.deepEqual(read(next, b), read(base, a))
     samples++
+    assert.deepEqual(b.obstacles(), a.obstacles())
     for (let k = 0; k < 6 && !a.status; k++) {
       a.step(t.cmd)
       b.step(t.cmd)

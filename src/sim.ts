@@ -176,12 +176,15 @@ export class Simulation {
     const spot = at(s)
     return spot.slope * dot({ x: dx, z: dz }, forward(spot.yaw))
   }
+  // 3.2 ChallengeSim inherits these fixtures, including their echoes and collision
+  // checks. Only the separate three-lap PortSim has its own fixture set.
+  protected includeFixtures = true
   private scenery: Block[] = []
   private layoutRef?: Block[]
   obstacles() {
     if (this.layoutRef !== this.blocks) {
       this.layoutRef = this.blocks
-      this.scenery = this.surface === roadInfo ? [...this.blocks, ...parkObjects] : this.blocks
+      this.scenery = this.includeFixtures ? [...this.blocks, ...parkObjects] : this.blocks
     }
     if (!this.lead) return this.scenery
     const moving: Block = { ...this.lead, kind: 'lead', w: 2.15, l: 4.45 }
@@ -191,20 +194,23 @@ export class Simulation {
     const { p, time } = this,
       f = forward(p.yaw),
       r = right(p.yaw)
-    return obstacles
-      .flatMap((b) => {
-        const rel = sub(b, p),
-          dist = range(b, p)
-        const bearing = Math.atan2(dot(r, rel), dot(f, rel))
-        if (dist > 88 || dist < 1e-5 || Math.abs(bearing) > 54 * rad) return []
-        const v = b.kind === 'lead' ? this.lead?.speed || 0 : 0
-        const rate = (v * dot(forward(b.yaw), rel) - p.speed * dot(forward(p.yaw + this.slip), rel)) / dist
-        const radius =
-          (Math.abs(dot(forward(b.yaw), rel) / dist) * b.l) / 2 +
-          (Math.abs(dot(right(b.yaw), rel) / dist) * b.w) / 2
-        return [{ distance: Math.max(0, dist - 2.225 - radius), bearing, rate, time }]
-      })
-      .sort((a, b) => a.bearing - b.bearing)
+    const readings = []
+    const velocity = forward(p.yaw + this.slip)
+    for (const b of obstacles) {
+      const rel = sub(b, p)
+      if (Math.abs(rel.x) > 88 || Math.abs(rel.z) > 88) continue
+      const dist = range(b, p)
+      if (dist > 88 || dist < 1e-5) continue
+      const bearing = Math.atan2(dot(r, rel), dot(f, rel))
+      if (Math.abs(bearing) > 54 * rad) continue
+      const v = b.kind === 'lead' ? this.lead?.speed || 0 : 0
+      const longitudinal = dot(forward(b.yaw), rel)
+      const rate = (v * longitudinal - p.speed * dot(velocity, rel)) / dist
+      const radius =
+        (Math.abs(longitudinal / dist) * b.l) / 2 + (Math.abs(dot(right(b.yaw), rel) / dist) * b.w) / 2
+      readings.push({ distance: Math.max(0, dist - 2.225 - radius), bearing, rate, time })
+    }
+    return readings.sort((a, b) => a.bearing - b.bearing)
   }
   yawRate = 0
   released = true
@@ -217,7 +223,10 @@ export class Simulation {
       f = forward(p.yaw),
       r = right(p.yaw)
     const limit = 14
-    const near = obstacles.filter((b) => range(p, b) < limit + b.w + b.l)
+    const near = obstacles.filter((b) => {
+      const reach = limit + b.w + b.l
+      return Math.abs(p.x - b.x) < reach && Math.abs(p.z - b.z) < reach && range(p, b) < reach
+    })
     const echo = (dir: Point, offset: number, lateral = 0) => {
       const start = add(add(p, dir, offset), r, lateral)
       let best = limit
@@ -343,7 +352,14 @@ export class Simulation {
       return
     }
     for (const b of this.obstacles()) {
-      if (range(q, b) > b.w + b.l + 3 || (p.air > 1 && b.kind === 'cone')) continue
+      const reach = b.w + b.l + 3
+      if (
+        Math.abs(q.x - b.x) > reach ||
+        Math.abs(q.z - b.z) > reach ||
+        range(q, b) > reach ||
+        (p.air > 1 && b.kind === 'cone')
+      )
+        continue
       if (hit({ ...p, ...q }, b)) {
         p.yaw = oldYaw
         this.crash(
