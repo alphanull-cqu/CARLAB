@@ -23,8 +23,8 @@ export type Inputs = {
   cameras: string[]
   ultra?: Record<string, number | null>
   radar?: ReturnType<Simulation['radar']>
-  odom?: ReturnType<Simulation['sensors']>['odom']
-  dynamics?: ReturnType<Simulation['sensors']>['dynamics']
+  odom?: ReturnType<Simulation['odometry']>
+  dynamics?: ReturnType<Simulation['dynamics']>
 }
 export function measure(
   sim: Simulation,
@@ -34,22 +34,28 @@ export function measure(
   frame: number,
   cameras: string[],
 ): Inputs {
-  const s = sim.sensors()
   // Positive allow-list. Never send the sim, level, world pose, hidden target IDs or score.
   const input: Inputs = {
     frame,
-    time: +s.time.toFixed(6),
-    speed: s.speed,
-    steering: s.steer,
+    time: +sim.time.toFixed(6),
+    speed: sim.p.speed,
+    steering: sim.p.steer,
     focused: focused && enabled.includes('keys'),
     cameras,
   }
   if (enabled.includes('keys')) input.keys = focused ? keys : []
-  if (enabled.includes('ultra'))
-    input.ultra = Object.fromEntries(Object.entries(s.ultra).map(([k, x]) => [k, x >= 14 ? null : x]))
-  if (enabled.includes('radar')) input.radar = s.radar
-  if (enabled.includes('odom')) input.odom = s.odom
-  if (enabled.includes('dynamics')) input.dynamics = s.dynamics
+  const ultra = enabled.includes('ultra'),
+    radar = enabled.includes('radar')
+  if (ultra || radar) {
+    const obstacles = sim.obstacles()
+    if (ultra)
+      input.ultra = Object.fromEntries(
+        Object.entries(sim.ultrasonic(obstacles)).map(([k, x]) => [k, x >= 14 ? null : x]),
+      )
+    if (radar) input.radar = sim.radar(obstacles)
+  }
+  if (enabled.includes('odom')) input.odom = sim.odometry()
+  if (enabled.includes('dynamics')) input.dynamics = sim.dynamics()
   return input
 }
 export function action(out: Output): Command {

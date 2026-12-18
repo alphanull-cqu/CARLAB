@@ -1,3 +1,4 @@
+import { centerline, heightAt } from './projection'
 import { Vector3, CatmullRomCurve3 } from 'three'
 export const clamp = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -84,27 +85,7 @@ export function at(s: number, d = 0, h = 0) {
   p.y += h
   return { p, yaw, side: right, slope: b.y - a.y }
 }
-export function project(x: number, z: number, start = 0, end = length) {
-  let best = Infinity,
-    s = 0,
-    d = 0
-  for (let i = Math.max(0, Math.floor(start)); i < Math.min(end, length); i++) {
-    const a = route[i],
-      b = route[i + 1],
-      dx = b.x - a.x,
-      dz = b.z - a.z,
-      ux = x - a.x,
-      uz = z - a.z
-    const t = clamp((dx * ux + dz * uz) / (dx * dx + dz * dz), 0, 1)
-    const r = (dx * t - ux) ** 2 + (dz * t - uz) ** 2
-    if (r < best) {
-      best = r
-      s = i + t
-      d = (dx * uz - dz * ux) / Math.hypot(dx, dz)
-    }
-  }
-  return { s, d, dist: Math.sqrt(best) }
-}
+export const project = centerline(route)
 export const works = project(-93, -136).s,
   lot = project(27, -136).s
 export const chase = project(61, -135).s,
@@ -112,7 +93,6 @@ export const chase = project(61, -135).s,
   brake = project(64, 111).s
 export const patrol = 55,
   gate = project(-132, -82).s
-export const zones = ['橙门车库', '云杉校道', '北坡施工路', '观江台', '赤梁桥', '滨江直道', '操控场']
 export const starts = [14, patrol, works, lot - 14, chase, brake, brake + 8, brake + 5]
 export const area = (s: number) =>
   s < 54
@@ -134,10 +114,9 @@ export const zoneRects = [
 export const ramp = (x: number, z: number) =>
   Math.abs(z - 140) < 3.65 && x <= 23 && x >= 12 ? (23 - x) * 0.204 : 0
 export function roadInfo(x: number, z: number) {
-  const q = project(x, z),
-    a = at(q.s)
+  const q = project(x, z)
   let gap = 5.52 - q.dist,
-    y = a.p.y
+    y = heightAt(route, q.s)
   for (const [x0, x1, z0, z1, h] of zoneRects) {
     const r = Math.min(x - x0, x1 - x, z - z0, z1 - z)
     if (r > gap) {

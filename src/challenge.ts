@@ -1,3 +1,4 @@
+import { centerline } from './projection'
 import { CatmullRomCurve3 } from 'three'
 import { spot, portRoad, gates, lapLength, pose } from './circuit'
 import { Simulation, type Command } from './sim'
@@ -51,26 +52,10 @@ export function inside(m: number, d = 0, h = 0) {
   return { p, yaw, slope: ((b.y - a.y) * n) / innerLength }
 }
 export const halfB = 3.88
-export function shortcut(x: number, z: number) {
-  let best = Infinity,
-    index = 0,
-    d = 0
-  for (let i = 0; i < n; i++) {
-    const a = inner[i],
-      b = inner[i + 1],
-      u = x - a.x,
-      v = z - a.z,
-      dx = b.x - a.x,
-      dz = b.z - a.z
-    const t = clamp((u * dx + v * dz) / (dx * dx + dz * dz), 0, 1)
-    const dist = (u - t * dx) ** 2 + (v - t * dz) ** 2
-    if (dist < best) {
-      best = dist
-      index = i + t
-      d = (dx * v - dz * u) / Math.hypot(dx, dz)
-    }
-  }
-  return { m: (index * innerLength) / n, dist: Math.sqrt(best), d }
+const innerProject = centerline(inner)
+function shortcut(x: number, z: number) {
+  const { s, dist, d } = innerProject(x, z)
+  return { m: (s * innerLength) / n, dist, d }
 }
 export function challengeRoad(x: number, z: number) {
   const a = portRoad(x, z)

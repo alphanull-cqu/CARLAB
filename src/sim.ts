@@ -105,6 +105,12 @@ function ray(p: Point, dir: Point, b: Block) {
   }
   return a
 }
+const specs = [
+  [21, 5.6, 9.45],
+  [19, 5.2, 10.2],
+  [27, 6.45, 11.6],
+]
+const parkObjects = [...parking, ...cones]
 export class Simulation {
   p: Pose
   origin: Pose
@@ -120,7 +126,6 @@ export class Simulation {
   vy = 0
   travel = 0
   airtime = 0
-  maxAir = 0
   landX = 0
   s = 0
   d = 0
@@ -137,16 +142,12 @@ export class Simulation {
   exits = 0
   error = 0
   gap = 100
-  minGap = 100
   status = ''
   success = false
   lastCrash = -2
-  impact = ''
   usedCamera = false
   readRadar = false
   readUltra = false
-  usedKeys = false
-  everBraked = false
   closed = false
   cameraFrames = 0
   latencies: number[] = []
@@ -174,16 +175,22 @@ export class Simulation {
     const spot = at(s)
     return spot.slope * dot({ x: dx, z: dz }, forward(spot.yaw))
   }
+  private scenery: Block[] = []
+  private layoutRef?: Block[]
   obstacles() {
-    const obs = [...this.blocks, ...parking, ...cones]
-    if (this.lead) obs.push({ ...this.lead, kind: 'lead', w: 2.15, l: 4.45 })
-    return obs
+    if (this.layoutRef !== this.blocks) {
+      this.layoutRef = this.blocks
+      this.scenery = this.surface === roadInfo ? [...this.blocks, ...parkObjects] : this.blocks
+    }
+    if (!this.lead) return this.scenery
+    const moving: Block = { ...this.lead, kind: 'lead', w: 2.15, l: 4.45 }
+    return [...this.scenery, moving]
   }
-  radar() {
+  radar(obstacles = this.obstacles()) {
     const { p, time } = this,
       f = forward(p.yaw),
       r = right(p.yaw)
-    return this.obstacles()
+    return obstacles
       .flatMap((b) => {
         const rel = sub(b, p),
           dist = range(b, p)
@@ -204,27 +211,32 @@ export class Simulation {
   revoke() {
     this.p.speed = this.p.steer = this.p.acc = this.p.lat = this.slip = this.yawRate = this.vy = 0
   }
-  sensors(keys: string[] = []) {
-    const { p, time, travel, slip } = this
-    const f = forward(p.yaw),
-      r = right(p.yaw),
-      obs = this.obstacles(),
-      origin = this.origin
-    const echo = (dir: Point, offset: number, lateral = 0, limit = 14) => {
+  ultrasonic(obstacles: Block[]) {
+    const p = this.p,
+      f = forward(p.yaw),
+      r = right(p.yaw)
+    const limit = 14
+    const near = obstacles.filter((b) => range(p, b) < limit + b.w + b.l)
+    const echo = (dir: Point, offset: number, lateral = 0) => {
       const start = add(add(p, dir, offset), r, lateral)
       let best = limit
-      for (const b of obs) if (range(p, b) < limit + b.w + b.l) best = Math.min(best, ray(start, dir, b))
-      // 沿射线寻找路肩或围栏。前后探头保持中央及左右三个通道
+      for (const b of near) best = Math.min(best, ray(start, dir, b))
+      // The union of pavement strips and rectangles has a 1-Lipschitz clearance.
+      // Keep the original sample positions. Only skip queries provably inside.
+      let clearUntil = 0
       for (let a = 0.14; a < best; a += 0.36) {
+        if (a < clearUntil) continue
         const q = add(start, dir, a)
-        if (this.surface(q.x, q.z).gap < 0) {
+        const gap = this.surface(q.x, q.z).gap
+        if (gap < 0) {
           best = a
           break
         }
+        clearUntil = a + gap - 1e-8
       }
       return +best.toFixed(3)
     }
-    const ultra = {
+    return {
       front: echo(f, 2.22),
       fl: echo(f, 2.22, -0.88),
       fr: echo(f, 2.22, 0.88),
@@ -232,32 +244,30 @@ export class Simulation {
       left: echo(right(p.yaw + Math.PI), 1.06),
       right: echo(r, 1.06),
     }
+  }
+  odometry() {
+    const { p, origin, travel } = this
     const delta = sub(p, origin)
     return {
-      time,
-      keys,
+      distance: travel,
+      signed: p.distance,
+      forward: dot(delta, forward(origin.yaw)),
+      right: dot(delta, right(origin.yaw)),
+      yaw: angle(p.yaw - origin.yaw),
+    }
+  }
+  dynamics() {
+    const { p, slip } = this
+    return {
       speed: p.speed,
-      steer: p.steer,
-      odom: {
-        distance: travel,
-        signed: p.distance,
-        forward: dot(delta, forward(origin.yaw)),
-        right: dot(delta, right(origin.yaw)),
-        yaw: angle(p.yaw - origin.yaw),
-      },
-      dynamics: {
-        speed: p.speed,
-        steering: p.steer,
-        yaw_rate: this.yawRate,
-        grounded: p.air === 0,
-        slip,
-        acc: p.acc,
-        lateral: p.lat,
-        height: p.air,
-        pitch: p.pitch,
-      },
-      ultra,
-      radar: this.radar(),
+      steering: p.steer,
+      yaw_rate: this.yawRate,
+      grounded: p.air === 0,
+      slip,
+      acc: p.acc,
+      lateral: p.lat,
+      height: p.air,
+      pitch: p.pitch,
     }
   }
   result(ok: boolean, why: string) {
@@ -268,7 +278,6 @@ export class Simulation {
   crash(text: string, off: boolean) {
     if (this.time - this.lastCrash > 0.45) {
       this.lastCrash = this.time
-      this.impact = text
       if (off) this.exits++
       else this.collisions++
     }
@@ -283,11 +292,7 @@ export class Simulation {
     if (this.status) return
     this.steps++
     const p = this.p,
-      spec = [
-        [21, 5.6, 9.45],
-        [19, 5.2, 10.2],
-        [27, 6.45, 11.6],
-      ][this.id]
+      spec = specs[this.id]
     const goal = clamp(cmd.v, -7, spec[0]),
       steer = clamp(cmd.steer, -36, 36) * rad
     const moving = Math.abs(p.speed),
@@ -365,7 +370,6 @@ export class Simulation {
       p.y += this.vy * dt
       p.air = Math.max(0, p.y - deck)
       this.airtime += dt
-      this.maxAir = Math.max(this.maxAir, p.air)
       p.pitch -= dt * 0.42
       if (!p.air) {
         this.landX = q.x
@@ -396,9 +400,7 @@ export class Simulation {
         this.lead = { ...resetPose(this.leadS, 1.62), speed, distance: this.leadS - starts[4] }
       }
       this.gap = range(p, this.lead) - 4.45
-      this.minGap = Math.min(this.minGap, this.gap)
     }
-    if (cmd.brake) this.everBraked = true
     this.check(cmd)
   }
   check(cmd: Command) {

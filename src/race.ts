@@ -43,7 +43,6 @@ export function sector(s: Simulation) {
 export function observe(s: Simulation, input: Tick['input'], reads: string[], cmd: Tick['cmd']) {
   const keyed = input.keys?.some((k) => reads.includes('key:' + k)) ?? false
   s.released = !input.keys?.length
-  s.usedKeys ||= keyed
   s.keyedMotion[0] ||= keyed && cmd.v > 0 && s.phase === 0
   s.keyedMotion[1] ||= keyed && cmd.v < 0 && s.phase === 1
   s.keyedMotion[2] ||= keyed && cmd.steer > 0 && s.phase === 2
@@ -107,7 +106,8 @@ export function verifyRun(r: Report) {
       t.input.cameras.some((x) => !devices[r.stage].includes(x)) ||
       !t.reads.every(
         (x) =>
-          typeof x === 'string' && devices[r.stage].includes(x.startsWith('key:') ? 'keys' : x.split(':')[0]),
+          typeof x === 'string' &&
+          devices[r.stage].includes(x.startsWith('key:') ? 'keys' : x.split(':')[0]),
       ) ||
       t.cmd.v < -7 ||
       t.cmd.v > 27 ||

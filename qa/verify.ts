@@ -80,6 +80,14 @@ for (let i = 0; i < innerLength; i += 0.5) {
   assert(Math.abs(inside(i + 0.5).p.y - p.y) < 0.08)
 }
 assert(challengeRoad(144, -55).gap < 0)
+const portStart = new ChallengeSim()
+assert.deepEqual(portStart.obstacles(), portStart.blocks)
+assert.deepEqual(portStart.radar(), [])
+const onlyKeys = new Simulation(0)
+onlyKeys.obstacles = () => {
+  throw Error('键盘任务不应采集雷达和超声')
+}
+assert.deepEqual(measure(onlyKeys, devices[0], ['w'], true, 0, []).keys, ['w'])
 const speed = new ChallengeSim()
 while (speed.s < 119) speed.step({ ...idle(), v: 20 })
 assert.equal(speed.penalties.length, 0)

@@ -1,3 +1,4 @@
+import { centerline, heightAt } from './projection'
 import { CatmullRomCurve3 } from 'three'
 import { clamp, vec, angle, rad, type Block } from './track'
 import type { Pose } from './view'
@@ -52,19 +53,7 @@ export const route = Array.from({ length: lapLength + 1 }, (_, i) => {
   if (p.x < -161 && p.z >= -15 && p.z <= 59) p.y = 7
   return p
 })
-const grid = new Map<string, number[]>()
-for (let i = 0; i < lapLength; i++) {
-  const p = route[i],
-    u = Math.floor(p.x / 32),
-    v = Math.floor(p.z / 32)
-  for (let a = u - 1; a <= u + 1; a++)
-    for (let b = v - 1; b <= v + 1; b++) {
-      const key = a + ',' + b,
-        ids = grid.get(key) ?? []
-      ids.push(i)
-      grid.set(key, ids)
-    }
-}
+const project = centerline(route, true)
 export function spot(m: number, d = 0, h = 0) {
   const s = ((m % lapLength) + lapLength) % lapLength,
     i = Math.floor(s),
@@ -80,28 +69,15 @@ export function spot(m: number, d = 0, h = 0) {
   return { p, yaw, slope: b.y - a.y }
 }
 export function portRoad(x: number, z: number) {
-  let s = 0,
-    d = 0,
-    min = Infinity
-  const candidates = grid.get(Math.floor(x / 32) + ',' + Math.floor(z / 32)) ?? []
-  for (const i of candidates) {
-    const a = route[i],
-      b = route[i + 1],
-      dx = b.x - a.x,
-      dz = b.z - a.z,
-      ux = x - a.x,
-      uz = z - a.z
-    const t = clamp((ux * dx + uz * dz) / (dx * dx + dz * dz), 0, 1)
-    const dist = (ux - dx * t) ** 2 + (uz - dz * t) ** 2
-    if (dist < min) {
-      min = dist
-      s = i + t
-      d = (dx * uz - dz * ux) / Math.hypot(dx, dz)
-    }
+  const { s, d, dist } = project(x, z)
+  const pit = Math.min(x + 79, 100 - x, z - 109, 131 - z)
+  return {
+    s,
+    d,
+    dist,
+    gap: Math.max(5.65 - dist, pit),
+    y: pit >= 0 ? 7 : heightAt(route, ((s % lapLength) + lapLength) % lapLength),
   }
-  const dist = Math.sqrt(min),
-    pit = Math.min(x + 79, 100 - x, z - 109, 131 - z)
-  return { s, d, dist, gap: Math.max(5.65 - dist, pit), y: pit >= 0 ? 7 : spot(s).p.y }
 }
 export function pose(s: number, d = 0): Pose {
   const { p, yaw, slope } = spot(s, d)
@@ -169,11 +145,6 @@ export class PortSim extends Simulation {
   override trackGrade(s: number, x: number, z: number) {
     const a = spot(s)
     return a.slope * (x * Math.sin(a.yaw) - z * Math.cos(a.yaw))
-  }
-  override obstacles() {
-    const rows = this.blocks.slice()
-    if (this.lead) rows.push({ ...this.lead, kind: 'lead', w: 2.15, l: 4.45 })
-    return rows
   }
   event(text: string) {
     this.events.push(this.time.toFixed(2) + ' s　' + text)
@@ -246,7 +217,10 @@ export class PortSim extends Simulation {
     const velocity = this.lead.speed + clamp(target - this.lead.speed, -7 * dt, 4.8 * dt)
     this.leadS += velocity * dt
     this.lead = { ...pose(this.leadS), speed: velocity, distance: this.leadS }
-    if ((this.lap === 2 && this.leadS >= gates[2] - 4) || (this.lap === 3 && this.leadS >= lapLength + 25)) {
+    if (
+      (this.lap === 2 && this.leadS >= gates[2] - 4) ||
+      (this.lap === 3 && this.leadS >= lapLength + 25)
+    ) {
       this.lead = null
       this.trafficEnd = true
     }

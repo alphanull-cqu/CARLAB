@@ -17,9 +17,9 @@ async function engine(old) {
         "export {Simulation,idle} from './src/sim'",
         "export {measure} from './src/python'",
         "export {devices} from './src/programs'",
-        "export {PortSim,pose} from './src/circuit'",
+        "export {PortSim,pose,portRoad} from './src/circuit'",
         "export {roadInfo,project} from './src/track'",
-        "export {ChallengeSim} from './src/challenge'",
+        "export {ChallengeSim,challengeRoad} from './src/challenge'",
         "export {observe,verifyRun} from './src/race'",
         "export {pack,replay} from './src/recording'",
       ].join('\n'),
@@ -68,11 +68,12 @@ function compare(stage, variant, ticks) {
       base.observe(a, t.input, t.reads, t.cmd)
       next.observe(b, t.input, t.reads, t.cmd)
     }
-    if (stage !== 10) {
-      const read = (e, s) => e.measure(s, e.devices[stage], [], true, samples, [])
-      assert.deepEqual(read(next, b), read(base, a))
-      samples++
-    }
+    const read = (e, s) => e.measure(s, e.devices[stage], [], true, samples, [])
+    // The release's mountain fixtures polluted the port radar. Filter these ONLY
+    // for measuring sensors, not during any comparison of the physics steps.
+    const source = stage === 10 ? Object.assign(Object.create(a), { obstacles: () => a.blocks }) : a
+    assert.deepEqual(read(next, b), read(base, source))
+    samples++
     for (let k = 0; k < 6 && !a.status; k++) {
       a.step(t.cmd)
       b.step(t.cmd)
@@ -109,7 +110,8 @@ console.log({ runs, steps, samples })
 let seed = 431
 const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
 const points = Array.from({ length: 20000 }, () => [random() * 500 - 250, random() * 500 - 250])
-for (const [x, z] of points) assert.deepEqual(next.roadInfo(x, z), base.roadInfo(x, z))
+for (const key of ['roadInfo', 'portRoad', 'challengeRoad'])
+  for (const [x, z] of points) assert.deepEqual(next[key](x, z), base[key](x, z))
 for (let i = 0; i < 11; i++)
   compare(
     i,
@@ -122,14 +124,14 @@ let checksum = 0
 function time(name, count, make) {
   const fns = [base, next].map(make)
   const times = [[], []]
-  for (let j = 0; j < 9; j++)
+  for (let j = 0; j < 7; j++)
     for (const n of j % 2 ? [1, 0] : [0, 1]) {
       const fn = fns[n],
         start = performance.now()
       for (let i = 0; i < count; i++) checksum += fn(i)
       if (j >= 2) times[n].push(((performance.now() - start) * 1000) / count)
     }
-  const [a, b] = times.map((s) => s.sort((x, y) => x - y)[3])
+  const [a, b] = times.map((s) => s.sort((x, y) => x - y)[2])
   console.log(name, 'µs', a.toFixed(3), '→', b.toFixed(3), 'x' + (a / b).toFixed(2))
 }
 time('road', 20000, (e) => (i) => e.roadInfo(...points[i]).gap)
