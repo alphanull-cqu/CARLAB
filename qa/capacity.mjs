@@ -32,8 +32,10 @@ for (const packet of [test, { ...test, commands: test.commands.slice(0, 1) }]) {
   assert.throws(() => decodeFrame(wire))
 }
 const cwd = mkdtempSync(join(tmpdir(), 'CARLAB-room-'))
+// Optional release comparison. Only program files enter the temporary room.
+const bin = process.argv[2] || 'teacher/bin'
 for (const file of ['tower.html', 'room.cjs', 'observer.js', 'observer.html']) {
-  if (existsSync('teacher/bin/' + file)) copyFileSync('teacher/bin/' + file, join(cwd, file))
+  if (existsSync(join(bin, file))) copyFileSync(join(bin, file), join(cwd, file))
 }
 const port = 5198,
   host = '127.0.0.1:' + port
@@ -81,7 +83,8 @@ async function load(size) {
     const ws = (seat.ws = socket(false, (m) => {
       if (m.kind === 'ready') {
         if (seat.ticket) rejoins++
-        assert.equal(m.wire, 1)
+        if (!process.argv[2]) assert.equal(m.wire, 1)
+        seat.binary = m.wire === 1
         seat.ticket = m.ticket
         seat.ready = true
         seat.start = m.start
@@ -118,7 +121,8 @@ async function load(size) {
   assert(seats.every((s) => s.start === start))
   const packets = 150
   let jsonBytes = 0,
-    binaryBytes = 0
+    binaryBytes = 0,
+    sentBytes = 0
   for (let n = 0; n < packets; n++) {
     await sleep(Math.max(0, start + (n + 1) * 100 - Date.now()))
     if (n === 60) {
@@ -144,7 +148,8 @@ async function load(size) {
         legacy = JSON.stringify(frame)
       jsonBytes += Buffer.byteLength(legacy)
       binaryBytes += encoded.byteLength
-      const data = s === seats.at(-1) ? legacy : encoded
+      const data = !s.binary || s === seats.at(-1) ? legacy : encoded
+      sentBytes += Buffer.byteLength(data)
       s.pending.push({ data, n, time: performance.now() })
       if (s.ready) s.ws.send(data)
     }
@@ -166,6 +171,7 @@ async function load(size) {
       seconds: packets / 10,
       verifiedSteps: 12 * packets * size,
       packets: dist.length,
+      sentBytes,
       jsonBytes,
       binaryBytes,
       rejoins,

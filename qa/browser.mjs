@@ -184,6 +184,46 @@ while car.step():
       await p.waitForFunction(() => +document.getElementById('scrub').value > 0)
       await click('close')
       console.log('CPython commands, lens, saved report and playback OK')
+      if (process.env.CARLAB_ARCHIVE && version === 0) {
+        // A separate, completed test profile exercises restore, isolation and the custom track editor.
+        await p.reload()
+        await p.waitForSelector('#lounge [data-act=restore]')
+        p.on('dialog', (dialog) =>
+          dialog.type() === 'confirm' && dialog.message().startsWith('导入 ')
+            ? dialog.accept()
+            : dialog.dismiss(),
+        )
+        for (let pass = 0; pass < 2; pass++) {
+          const choose = p.waitForFileChooser()
+          await click('restore')
+          await (await choose).accept([resolve(process.env.CARLAB_ARCHIVE)])
+          await p.waitForFunction(() =>
+            /已恢复|未导入/.test(document.getElementById('issue')?.textContent || ''),
+          )
+          assert.match(await p.$eval('#issue', (el) => el.textContent), /已恢复/)
+        }
+        await click('continue')
+        await p.waitForFunction(() => document.getElementById('lounge').hidden)
+        await click('records')
+        await p.waitForSelector('#overlay [data-act^="detail:"]')
+        const rows = await p.$$('#overlay [data-act^="detail:"]')
+        assert.equal(rows.length, 8)
+        await click('close')
+        await click('map')
+        await click('builder')
+        await p.waitForSelector('#layout')
+        await click('blank')
+        await click('undo')
+        await click('saveLayout')
+        assert.equal(await p.$eval('#why', (el) => el.textContent), '已保存')
+        await click('close')
+        await click('map')
+        await click('classroom')
+        await click('grades')
+        await p.waitForSelector('#overlay table')
+        assert.equal((await p.$$('#overlay [data-act^="detail:"]')).length, 0)
+        console.log('Restore twice, 8 isolated reports, editor undo/save and empty teacher inbox OK')
+      }
     }
     assert.deepEqual(errors, [])
     await context.close()

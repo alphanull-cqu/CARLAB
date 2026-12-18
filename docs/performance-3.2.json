@@ -1,0 +1,446 @@
+{
+  "date": "2026-12-18",
+  "environment": {
+    "cpu": "Intel Core Ultra 5 338H",
+    "gpu": "Intel Arc B370",
+    "chrome": "158.0.8127.108",
+    "node": "24.18.0",
+    "viewport": [
+      1280,
+      720
+    ]
+  },
+  "browserVersions": [
+    "c7cbbc4",
+    "v3.2.0"
+  ],
+  "browser": [
+    {
+      "version": 0,
+      "menu": {
+        "ms": 3301.1,
+        "interval": 16.66,
+        "draws": 230.77,
+        "buffers": 19592932,
+        "heap": 42094002,
+        "usedSize": 9957180,
+        "backingStorageSize": 21219629
+      },
+      "park": {
+        "ms": 3301.1,
+        "interval": 16.69,
+        "draws": 230,
+        "buffers": 19593072,
+        "heap": 32471120,
+        "usedSize": 10260272,
+        "backingStorageSize": 21796170
+      }
+    },
+    {
+      "version": 1,
+      "menu": {
+        "ms": 2337.5,
+        "interval": 16.67,
+        "draws": 247.29,
+        "buffers": 40658452,
+        "heap": 89033724,
+        "usedSize": 11967032,
+        "backingStorageSize": 59778019
+      },
+      "park": {
+        "ms": 2337.5,
+        "interval": 16.69,
+        "draws": 247,
+        "buffers": 40658592,
+        "heap": 74427378,
+        "usedSize": 12360648,
+        "backingStorageSize": 60354566
+      }
+    },
+    {
+      "version": 1,
+      "menu": {
+        "ms": 2264.3,
+        "interval": 16.66,
+        "draws": 247.54,
+        "buffers": 40658452,
+        "heap": 90957340,
+        "usedSize": 11969640,
+        "backingStorageSize": 59778019
+      },
+      "park": {
+        "ms": 2264.3,
+        "interval": 16.66,
+        "draws": 247,
+        "buffers": 40658592,
+        "heap": 74033848,
+        "usedSize": 12361544,
+        "backingStorageSize": 60354566
+      }
+    },
+    {
+      "version": 0,
+      "menu": {
+        "ms": 1430.9,
+        "interval": 16.45,
+        "draws": 230.49,
+        "buffers": 19592932,
+        "heap": 51247437,
+        "usedSize": 9951968,
+        "backingStorageSize": 21219632
+      },
+      "park": {
+        "ms": 1430.9,
+        "interval": 16.68,
+        "draws": 230,
+        "buffers": 19593072,
+        "heap": 33133919,
+        "usedSize": 10259268,
+        "backingStorageSize": 21796173
+      }
+    },
+    {
+      "version": 0,
+      "menu": {
+        "ms": 1475.7,
+        "interval": 16.67,
+        "draws": 230.29,
+        "buffers": 19592932,
+        "heap": 51228669,
+        "usedSize": 9804908,
+        "backingStorageSize": 21219632
+      },
+      "park": {
+        "ms": 1475.7,
+        "interval": 16.68,
+        "draws": 230,
+        "buffers": 19593072,
+        "heap": 33991607,
+        "usedSize": 10260192,
+        "backingStorageSize": 21796173
+      }
+    },
+    {
+      "version": 1,
+      "menu": {
+        "ms": 2247.4,
+        "interval": 16.66,
+        "draws": 247.54,
+        "buffers": 40658452,
+        "heap": 85929300,
+        "usedSize": 11965316,
+        "backingStorageSize": 59778019
+      },
+      "park": {
+        "ms": 2247.4,
+        "interval": 16.74,
+        "draws": 247,
+        "buffers": 40658592,
+        "heap": 74030588,
+        "usedSize": 12358700,
+        "backingStorageSize": 60354566
+      }
+    },
+    {
+      "version": 1,
+      "menu": {
+        "ms": 2287.8,
+        "interval": 16.66,
+        "draws": 247.4,
+        "buffers": 40658452,
+        "heap": 81918504,
+        "usedSize": 11966364,
+        "backingStorageSize": 59778019
+      },
+      "park": {
+        "ms": 2287.8,
+        "interval": 16.71,
+        "draws": 247,
+        "buffers": 40658592,
+        "heap": 74415004,
+        "usedSize": 12356796,
+        "backingStorageSize": 60354566
+      }
+    },
+    {
+      "version": 0,
+      "menu": {
+        "ms": 1454.9,
+        "interval": 16.46,
+        "draws": 230.49,
+        "buffers": 19592932,
+        "heap": 51321689,
+        "usedSize": 9956160,
+        "backingStorageSize": 21219632
+      },
+      "park": {
+        "ms": 1454.9,
+        "interval": 16.74,
+        "draws": 230,
+        "buffers": 19593072,
+        "heap": 33113879,
+        "usedSize": 10260380,
+        "backingStorageSize": 21796173
+      }
+    },
+    {
+      "version": 0,
+      "menu": {
+        "ms": 1428.5,
+        "interval": 16.65,
+        "draws": 230.29,
+        "buffers": 19592932,
+        "heap": 51225773,
+        "usedSize": 9960120,
+        "backingStorageSize": 21219632
+      },
+      "park": {
+        "ms": 1428.5,
+        "interval": 16.65,
+        "draws": 230,
+        "buffers": 19593072,
+        "heap": 33814495,
+        "usedSize": 10264284,
+        "backingStorageSize": 21796173
+      }
+    },
+    {
+      "version": 1,
+      "menu": {
+        "ms": 2663.8,
+        "interval": 16.66,
+        "draws": 247.8,
+        "buffers": 40658452,
+        "heap": 83364016,
+        "usedSize": 11971176,
+        "backingStorageSize": 59778019
+      },
+      "park": {
+        "ms": 2663.8,
+        "interval": 16.72,
+        "draws": 247,
+        "buffers": 40658592,
+        "heap": 74304702,
+        "usedSize": 12482748,
+        "backingStorageSize": 60354566
+      }
+    },
+    {
+      "version": 1,
+      "menu": {
+        "ms": 3294.8,
+        "interval": 16.66,
+        "draws": 247.69,
+        "buffers": 40658452,
+        "heap": 84336356,
+        "usedSize": 11972328,
+        "backingStorageSize": 59778019
+      },
+      "park": {
+        "ms": 3294.8,
+        "interval": 16.71,
+        "draws": 247,
+        "buffers": 40658592,
+        "heap": 74445044,
+        "usedSize": 12364452,
+        "backingStorageSize": 60354566
+      }
+    },
+    {
+      "version": 0,
+      "menu": {
+        "ms": 2907.7,
+        "interval": 16.66,
+        "draws": 230.74,
+        "buffers": 19592932,
+        "heap": 51603185,
+        "usedSize": 9978300,
+        "backingStorageSize": 21219632
+      },
+      "park": {
+        "ms": 2907.7,
+        "interval": 16.66,
+        "draws": 230,
+        "buffers": 19593072,
+        "heap": 34360301,
+        "usedSize": 10388184,
+        "backingStorageSize": 21796173
+      }
+    }
+  ],
+  "dock": [
+    {
+      "version": 0,
+      "ms": 3301.1,
+      "interval": 16.4,
+      "draws": 335.86,
+      "buffers": 22778640,
+      "heap": 48603575,
+      "usedSize": 13312680,
+      "backingStorageSize": 25815577
+    },
+    {
+      "version": 1,
+      "ms": 2337.5,
+      "interval": 16.65,
+      "draws": 348.2,
+      "buffers": 43637112,
+      "heap": 91992822,
+      "usedSize": 15157296,
+      "backingStorageSize": 64250448
+    }
+  ],
+  "capacity": [
+    {
+      "version": "v3.2.0",
+      "connections": 50,
+      "seconds": 15,
+      "verifiedSteps": 90000,
+      "packets": 7500,
+      "sentBytes": 1602900,
+      "jsonBytes": 1602900,
+      "binaryBytes": 675000,
+      "rejoins": 1,
+      "p50ms": 2.17,
+      "p95ms": 4.57,
+      "p99ms": 16.55,
+      "rejected": 0
+    },
+    {
+      "version": "v3.2.0",
+      "connections": 100,
+      "seconds": 15,
+      "verifiedSteps": 180000,
+      "packets": 15000,
+      "sentBytes": 3205800,
+      "jsonBytes": 3205800,
+      "binaryBytes": 1350000,
+      "rejoins": 1,
+      "p50ms": 3.69,
+      "p95ms": 5.59,
+      "p99ms": 6.48,
+      "rejected": 0
+    },
+    {
+      "version": "c7cbbc4",
+      "connections": 50,
+      "seconds": 15,
+      "verifiedSteps": 90000,
+      "packets": 7500,
+      "sentBytes": 693558,
+      "jsonBytes": 1602900,
+      "binaryBytes": 675000,
+      "rejoins": 1,
+      "p50ms": 2.04,
+      "p95ms": 3.43,
+      "p99ms": 5.87,
+      "rejected": 0
+    },
+    {
+      "version": "c7cbbc4",
+      "connections": 100,
+      "seconds": 15,
+      "verifiedSteps": 180000,
+      "packets": 15000,
+      "sentBytes": 1368558,
+      "jsonBytes": 3205800,
+      "binaryBytes": 1350000,
+      "rejoins": 1,
+      "p50ms": 3.51,
+      "p95ms": 5.6,
+      "p99ms": 7.57,
+      "rejected": 0
+    }
+  ],
+  "historical": {
+    "runs": 19,
+    "physicsSteps": 129020,
+    "numericalSamples": 21511
+  },
+  "benchmarks": [
+    {
+      "name": "road",
+      "beforeUs": 5.033,
+      "afterUs": 0.425,
+      "speedup": 11.84
+    },
+    {
+      "name": "measure 0",
+      "beforeUs": 675.331,
+      "afterUs": 0.22,
+      "speedup": 3074.35
+    },
+    {
+      "name": "measure 1",
+      "beforeUs": 712.633,
+      "afterUs": 0.205,
+      "speedup": 3481.92
+    },
+    {
+      "name": "measure 2",
+      "beforeUs": 1094.58,
+      "afterUs": 4.883,
+      "speedup": 224.16
+    },
+    {
+      "name": "measure 3",
+      "beforeUs": 1174.944,
+      "afterUs": 8.308,
+      "speedup": 141.42
+    },
+    {
+      "name": "measure 4",
+      "beforeUs": 1073.151,
+      "afterUs": 1.75,
+      "speedup": 613.35
+    },
+    {
+      "name": "measure 5",
+      "beforeUs": 1094.456,
+      "afterUs": 2.943,
+      "speedup": 371.88
+    },
+    {
+      "name": "measure 9",
+      "beforeUs": 110.572,
+      "afterUs": 4.697,
+      "speedup": 23.54
+    },
+    {
+      "name": "measure 10",
+      "beforeUs": 118.996,
+      "afterUs": 6.915,
+      "speedup": 17.21
+    },
+    {
+      "name": "step 0",
+      "beforeUs": 3.941,
+      "afterUs": 0.864,
+      "speedup": 4.56
+    },
+    {
+      "name": "step 9",
+      "beforeUs": 1.317,
+      "afterUs": 0.608,
+      "speedup": 2.17
+    },
+    {
+      "name": "step 10",
+      "beforeUs": 3.472,
+      "afterUs": 1.547,
+      "speedup": 2.25
+    },
+    {
+      "name": "grid 315x296",
+      "beforeUs": 42067.5,
+      "afterUs": 26537.9,
+      "speedup": 1.59
+    },
+    {
+      "name": "three-lap judge",
+      "beforeUs": 136436.7,
+      "afterUs": 42753.2,
+      "speedup": 3.19
+    }
+  ]
+}
