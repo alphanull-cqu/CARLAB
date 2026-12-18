@@ -2,8 +2,7 @@ import type { Tick } from './report'
 import { active, digest, read, save } from './vault'
 import { $, button as b, modal, note, str } from './hud'
 import { type PortSim } from './circuit'
-import { type Packet, encodeFrame, teacherHost, cupVersion } from './protocol'
-type Receipt = { number: number; room: string; ok: boolean; steps: number; message: string }
+import { type Receipt, type Packet, encodeFrame, teacherHost, cupVersion } from './protocol'
 export function lobby() {
   modal(
     '嘉陵杯　<small>加入教师房间</small>',
@@ -106,9 +105,14 @@ export class RaceConnection {
     this.lastSeen = Date.now()
     const ws = (this.socket = new WebSocket(this.config.url))
     this.say(this.ticket ? '连接中断，正在补传…' : '连接教师主机…')
-    ws.onopen = () => {
-      if (this.closed || ws !== this.socket) return
+    const current = () => !this.closed && ws === this.socket
+    const touch = () => {
+      if (!current()) return false
       this.lastSeen = Date.now()
+      return true
+    }
+    ws.onopen = () => {
+      if (!touch()) return
       this.send({ kind: 'ping', t: this.lastSeen })
       this.send({
         kind: 'join',
@@ -122,8 +126,7 @@ export class RaceConnection {
       })
     }
     ws.onmessage = (e) => {
-      if (this.closed || ws !== this.socket) return
-      this.lastSeen = Date.now()
+      if (!touch()) return
       const m = JSON.parse(e.data)
       if (m.kind === 'pong') {
         const latency = Date.now() - m.t
@@ -175,7 +178,7 @@ export class RaceConnection {
       }
     }
     ws.onclose = () => {
-      if (this.closed || ws !== this.socket) return
+      if (!current()) return
       this.ready = false
       if (!this.ticket) {
         this.fail('教师主机不可用，请核对地址和局域网连接')

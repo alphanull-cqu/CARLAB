@@ -64,6 +64,16 @@ const spine = new CatmullRomCurve3(survey.map(([x, z, y]) => vec(x, y, z)))
 spine.arcLengthDivisions = 10000
 export const length = Math.round(spine.getLength())
 export type Point = { x: number; z: number }
+export function heading(a: Point, b: Point) {
+  return Math.atan2(b.x - a.x, a.z - b.z)
+}
+// Apply a lateral and vertical offset without changing the centreline's grade.
+export function roadFrame(p: Vector3, yaw: number, slope: number, d: number, h: number) {
+  p.x += Math.cos(yaw) * d
+  p.y += h
+  p.z += Math.sin(yaw) * d
+  return { p, yaw, slope }
+}
 export const route = Array.from({ length: length + 1 }, (_, i) => {
   let p = spine.getPointAt(i / length)
   if (p.z > 78 || (p.x > 104 && p.z >= -55)) p.y = 9
@@ -75,13 +85,13 @@ export function at(s: number, d = 0, h = 0) {
   const i = clamp(Math.floor(s), 0, length - 1),
     a = route[i],
     b = route[i + 1]
-  const yaw = Math.atan2(b.x - a.x, a.z - b.z),
+  const yaw = heading(a, b),
     p = a.clone().lerp(b, s - i)
   const u = clamp(s - 0.6, 0, length),
     v = clamp(s + 0.6, 0, length)
   const low = route[Math.floor(u)],
     high = route[Math.ceil(v)]
-  const r = Math.atan2(high.x - low.x, low.z - high.z)
+  const r = heading(low, high)
   const right = vec(Math.cos(r), 0, Math.sin(r))
   p.addScaledVector(right, d)
   p.y += h

@@ -1,8 +1,8 @@
 import { centerline, heightAt } from './projection'
 import { CatmullRomCurve3 } from 'three'
-import { clamp, vec, angle, rad, type Block } from './track'
+import { clamp, vec, angle, rad, type Block, roadFrame, heading } from './track'
 import type { Pose } from './view'
-import { Simulation, range, dt, type Command } from './sim'
+import { Simulation, range, dt, type Command, stationary } from './sim'
 
 // Surveyed in metres. The south straight runs eastbound, the pit lane is on the river side.
 const points = [
@@ -62,11 +62,8 @@ export function spot(m: number, d = 0, h = 0) {
   const p = a.clone().lerp(b, s - i),
     u = route[(i + lapLength - 1) % lapLength],
     v = route[(i + 2) % lapLength]
-  const yaw = s < 210 ? Math.PI / 2 : Math.atan2(v.x - u.x, u.z - v.z)
-  p.x += Math.cos(yaw) * d
-  p.y += h
-  p.z += Math.sin(yaw) * d
-  return { p, yaw, slope: b.y - a.y }
+  const yaw = s < 210 ? Math.PI / 2 : heading(u, v)
+  return roadFrame(p, yaw, b.y - a.y, d, h)
 }
 export function portRoad(x: number, z: number) {
   const { s, d, dist } = project(x, z)
@@ -80,20 +77,7 @@ export function portRoad(x: number, z: number) {
   }
 }
 export function pose(s: number, d = 0): Pose {
-  const { p, yaw, slope } = spot(s, d)
-  return {
-    x: p.x,
-    y: p.y,
-    z: p.z,
-    yaw,
-    pitch: Math.atan(slope),
-    distance: 0,
-    speed: 0,
-    steer: 0,
-    acc: 0,
-    lat: 0,
-    air: 0,
-  }
+  return stationary(spot(s, d))
 }
 export const barriers = (lap: number): Block[] => {
   const fixed: Block[] = [-25, -19, -13, -7, -1, 5, 11, 17, 23, 29, 35, 41, 47].map((x) => ({
@@ -137,11 +121,7 @@ export class PortSim extends Simulation {
     public free = false,
     id = 0,
   ) {
-    super(free ? -1 : 9, 0, id)
-    this.p = pose(0)
-    this.origin = { ...this.p }
-    this.s = 0
-    this.blocks = barriers(1)
+    super(free ? -1 : 9, 0, id, undefined, { p: pose(0), blocks: barriers(1) })
   }
   override trackGrade(s: number, x: number, z: number) {
     const a = spot(s)

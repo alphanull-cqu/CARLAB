@@ -785,18 +785,12 @@ function control() {
 const thumb = document.createElement('canvas').getContext('2d')!
 function captureFrame(c: studio.Capture) {
   if (c.input.frame % 20 !== 0 && !sim.status) return
-  for (const [name, data] of Object.entries(c.photos)) {
-    studio.paint(thumb, data)
+  function capture(name: string, data: Uint8Array, w?: number, h?: number) {
+    studio.paint(thumb, data, w, h, w === undefined)
     frames.push({ name, t: c.input.time, src: thumb.canvas.toDataURL('image/jpeg', 0.78) })
   }
-  for (const item of c.images.slice(0, 2)) {
-    studio.paint(thumb, item.data, item.w, item.h, false)
-    frames.push({
-      name: '输出 / ' + item.name,
-      t: c.input.time,
-      src: thumb.canvas.toDataURL('image/jpeg', 0.78),
-    })
-  }
+  for (const [name, data] of Object.entries(c.photos)) capture(name, data)
+  for (const item of c.images.slice(0, 2)) capture('输出 / ' + item.name, item.data, item.w, item.h)
 }
 function commit() {
   const { c, out } = pending!
@@ -1667,22 +1661,15 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 
-world.onpointerdown = (e) => {
-  world.setPointerCapture(e.pointerId)
-  world.focus()
-  sound.activate()
-}
-world.onpointermove = (e) => {
-  if (e.buttons === 1) {
-    view.rotate(e.movementX, e.movementY)
+view.bindOrbit(
+  () => {
     autoCamera = false
-  }
-}
-world.onwheel = (e) => {
-  e.preventDefault()
-  view.zoom(e.deltaY)
-  autoCamera = false
-}
+  },
+  () => {
+    world.focus()
+    sound.activate()
+  },
+)
 
 function stepGame(delta: number) {
   accumulator = Math.min(0.1, accumulator + delta)

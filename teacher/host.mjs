@@ -1,5 +1,6 @@
 // One room per process. Students run the interpreter and sensors locally.
 // The host advances an independent physics judge from ordered, unmodified control packets.
+import { csvText } from '../src/csv.ts'
 import { WebSocketServer } from 'ws'
 import { createServer } from 'node:http'
 import { networkInterfaces } from 'node:os'
@@ -136,23 +137,7 @@ function csv() {
       r.hash,
     ]),
   ]
-  return (
-    '\ufeff' +
-    rows
-      .map((line) =>
-        line
-          .map(
-            (x) =>
-              '"' +
-              String(x)
-                .replace(/^[=+@-]/, "'$&")
-                .replaceAll('"', '""') +
-              '"',
-          )
-          .join(','),
-      )
-      .join('\r\n')
-  )
+  return csvText(rows)
 }
 function finish(r, reason = '') {
   if (r.done) return

@@ -39,17 +39,9 @@ el('full').onclick = () =>
 who.onchange = () => {
   chosen = +who.value
 }
-canvas.onpointerdown = (e) => canvas.setPointerCapture(e.pointerId)
-canvas.onpointermove = (e) => {
-  if (e.buttons === 1) {
-    view.rotate(e.movementX, e.movementY)
-    el('mode').textContent = '视角　环视'
-  }
-}
-canvas.onwheel = (e) => {
-  view.zoom(e.deltaY)
+view.bindOrbit(() => {
   el('mode').textContent = '视角　环视'
-}
+})
 watch.onclose = () => {
   el('state').textContent = '连接中断 · 刷新重连'
 }

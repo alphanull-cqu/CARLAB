@@ -1,3 +1,5 @@
+import { csvText } from './csv'
+import type { Receipt } from './protocol'
 import { Simulation, Command } from './sim'
 import type { Pose } from './view'
 import { tasks, Layout } from './track'
@@ -75,7 +77,7 @@ export type Report = {
     sectors: number[]
     pit: number
     events: string[]
-    receipt?: { number: number; room: string; ok: boolean; steps: number; message: string }
+    receipt?: Receipt
   }
   uid?: string
   studentNo?: string
@@ -334,23 +336,5 @@ export function csv(list: (Report | Entry)[], inbox = false) {
   exportCSV('CARLAB-成绩汇总.csv', data)
 }
 export function exportCSV(filename: string, data: (string | number)[][]) {
-  download(
-    filename,
-    '\ufeff' +
-      data
-        .map((row) =>
-          row
-            .map(
-              (v) =>
-                '"' +
-                String(v)
-                  .replace(/^\s*[=+@-]/, "'$&")
-                  .replaceAll('"', '""') +
-                '"',
-            )
-            .join(','),
-        )
-        .join('\r\n'),
-    true,
-  )
+  download(filename, csvText(data), true)
 }

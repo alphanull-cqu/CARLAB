@@ -2,6 +2,8 @@ import { physicsHz } from './timing'
 import {
   Block,
   Point,
+  heading,
+  type roadFrame,
   Layout,
   parking,
   courseBlocks,
@@ -30,7 +32,9 @@ const sub = (a: Point, b: Point) => ({ x: a.x - b.x, z: a.z - b.z })
 const dot = (p: Point, q: Point) => p.x * q.x + p.z * q.z
 export const range = (p: Point, q: Point) => Math.hypot(q.x - p.x, q.z - p.z)
 export function resetPose(s: number, d = 0): Pose {
-  const a = at(s, d)
+  return stationary(at(s, d))
+}
+export function stationary(a: ReturnType<typeof roadFrame>): Pose {
   return {
     x: a.p.x,
     y: a.p.y,
@@ -63,7 +67,7 @@ export function spawn(stage: number, variant = 0, layout = sample) {
     const [a, b] = layout.points
     p.x = a.x
     p.z = a.z
-    p.yaw = Math.atan2(b.x - a.x, a.z - b.z)
+    p.yaw = heading(a, b)
   }
   return p
 }
@@ -157,11 +161,12 @@ export class Simulation {
     public variant = 0,
     public id = 0,
     public layout: Layout = sample,
+    initial?: { p: Pose; blocks: Block[] },
   ) {
-    this.p = spawn(stage, variant, layout)
+    this.p = initial?.p ?? spawn(stage, variant, layout)
     this.origin = { ...this.p }
-    this.s = starts[stage] ?? 14
-    this.blocks = courseBlocks(stage, variant, layout)
+    this.s = initial ? 0 : (starts[stage] ?? 14)
+    this.blocks = initial?.blocks ?? courseBlocks(stage, variant, layout)
     if (stage === 4 || stage === 5) {
       this.leadS = this.s + (stage === 4 ? 17.3 : variant ? 44 : 48)
       this.lead = resetPose(this.leadS, stage === 4 ? 1.62 : 0)

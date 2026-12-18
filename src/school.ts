@@ -1,6 +1,6 @@
 import { teacherHost } from './protocol'
 import { $, button as b, str, modal, note } from './hud'
-import { active, getReport, read, save, entries } from './vault'
+import { active, getReport, read, save, entries, gzip, owner } from './vault'
 import { type Entry, type Best, results, stamp } from './race'
 import { subjects, standing, type Grade } from './grades'
 
@@ -213,11 +213,14 @@ export class SchoolLink {
           note('教师已收件　·　' + subjects[job.stage] + '　' + stamp(job.steps))
         }
       } else return
-      this.uploading = undefined
-      this.persist()
-      this.paint()
-      void this.pump()
+      this.nextUpload()
     }
+  }
+  private nextUpload() {
+    this.uploading = undefined
+    this.persist()
+    this.paint()
+    void this.pump()
   }
   private async pump() {
     const a = this.account,
@@ -228,22 +231,28 @@ export class SchoolLink {
     this.uploading = job
     this.started = Date.now()
     try {
-      const group = await Promise.all(job.uids.map((uid) => getReport(uid)))
-      if (!group.every((r) => r.attempt === job.attempt && r.student === a.student && r.studentNo === a.no))
-        throw Error('报告身份或编号不匹配')
-      const blob = new Blob([JSON.stringify(group)])
+      // Encode each report separately so large pairs never require a second,
+      // complete copy of both traces in the JS heap.
+      const scope = owner(),
+        parts: BlobPart[] = ['[']
+      for (const uid of job.uids) {
+        const r = await getReport(uid, scope)
+        if (r.attempt !== job.attempt || r.student !== a.student || r.studentNo !== a.no)
+          throw Error('报告身份或编号不匹配')
+        if (parts.length > 1) parts.push(',')
+        parts.push(new Blob([JSON.stringify(r)]))
+      }
+      parts.push(']')
+      const blob = new Blob(parts)
       if (blob.size > 96 * 1024 * 1024) throw Error('超过单次上限，请导出 JSON 交给教师')
-      const payload = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob()
+      const payload = await gzip(blob)
       if (payload.size > 24 * 1024 * 1024) throw Error('压缩后过大，请导出 JSON')
       if (ws === this.ws && ws.readyState === 1 && this.uploading === job && this.matches(a))
         ws.send(payload)
     } catch (e) {
       if (ws !== this.ws) return
       job.error = String((e as Error).message)
-      this.uploading = undefined
-      this.persist()
-      this.paint()
-      void this.pump()
+      this.nextUpload()
     }
   }
   private add(result: Best) {

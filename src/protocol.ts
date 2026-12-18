@@ -31,6 +31,7 @@ export function teacherHost(addr: string) {
   return ip + ':' + port
 }
 
+export type Receipt = { number: number; room: string; ok: boolean; steps: number; message: string }
 export type Packet = {
   kind: 'frame'
   n: number

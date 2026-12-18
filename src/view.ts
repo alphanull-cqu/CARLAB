@@ -377,6 +377,22 @@ export function createView(canvas: HTMLCanvasElement) {
     get mode() {
       return mode
     },
+    bindOrbit(changed: () => void, focus?: () => void) {
+      canvas.onpointerdown = (e) => {
+        canvas.setPointerCapture(e.pointerId)
+        focus?.()
+      }
+      canvas.onpointermove = (e) => {
+        if (e.buttons !== 1) return
+        this.rotate(e.movementX, e.movementY)
+        changed()
+      }
+      canvas.onwheel = (e) => {
+        e.preventDefault()
+        this.zoom(e.deltaY)
+        changed()
+      }
+    },
     rotate: (x: number, y: number) => {
       if (mode !== 3) {
         setCamera(3)

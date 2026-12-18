@@ -2,7 +2,7 @@ import { centerline } from './projection'
 import { CatmullRomCurve3 } from 'three'
 import { spot, portRoad, gates, lapLength, pose } from './circuit'
 import { Simulation, type Command } from './sim'
-import { angle, clamp, vec, type Block } from './track'
+import { angle, clamp, vec, type Block, roadFrame, heading } from './track'
 
 // All distances are in metres. Shared by the browser, the mesh builder and the headless judge.
 export const season = 'JL32-01'
@@ -45,11 +45,7 @@ export function inside(m: number, d = 0, h = 0) {
     p = a.clone().lerp(b, s - i)
   const u = inner[Math.max(i - 1, 0)],
     v = inner[Math.min(i + 2, n)]
-  const yaw = Math.atan2(v.x - u.x, u.z - v.z)
-  p.x += Math.cos(yaw) * d
-  p.z += Math.sin(yaw) * d
-  p.y += h
-  return { p, yaw, slope: ((b.y - a.y) * n) / innerLength }
+  return roadFrame(p, heading(u, v), ((b.y - a.y) * n) / innerLength, d, h)
 }
 export const halfB = 3.88
 const innerProject = centerline(inner)
@@ -123,11 +119,7 @@ export class ChallengeSim extends Simulation {
   message = ''
   private prevS = 0
   constructor(public practice?: Faces) {
-    super(challenge, 0, 0)
-    this.p = pose(0)
-    this.origin = { ...this.p }
-    this.s = 0
-    this.blocks = furniture()
+    super(challenge, 0, 0, undefined, { p: pose(0), blocks: furniture() })
   }
   get faces() {
     return this.practice ?? heats[this.lap - 1]

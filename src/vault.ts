@@ -185,6 +185,9 @@ async function persistReport(r: Report, scope: string) {
 }
 // Keep the JSON format compatible with early 3.0 archives. Build one report at
 // a time so a semester of frames never becomes a single huge JS string.
+export function gzip(blob: Blob) {
+  return new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob()
+}
 export async function backup(p: Player) {
   // Classroom access stays bound to this installation, never to an imported file.
   const data = { ...p.data }
@@ -197,11 +200,7 @@ export async function backup(p: Player) {
   async function finish() {
     const blob = new Blob([...parts, ']}'])
     if (blob.size > 512 * 1024 * 1024) throw Error('单份报告太大，无法压缩到可导入的分卷，请另存运行报告。')
-    files.push(
-      typeof CompressionStream !== 'undefined'
-        ? await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob()
-        : blob,
-    )
+    files.push(typeof CompressionStream !== 'undefined' ? await gzip(blob) : blob)
     parts = [header]
     size = 0
   }
@@ -229,6 +228,24 @@ export async function backup(p: Player) {
   })
 }
 export type Validator = (r: Report) => Report
+type Version = { stage: number; code: string }
+// Maintain local-first order without a quadratic findIndex scan over the semester.
+function mergeVersions(local: Fields, incoming: Fields) {
+  const versions = (source: Fields) => (source.versions as Version[] | undefined) ?? []
+  const copies = [...versions(local), ...versions(incoming)]
+  for (const [key, code] of Object.entries(incoming)) {
+    if (key.startsWith('lab2.draft.') && typeof code === 'string' && key in local && local[key] !== code)
+      copies.push({ stage: Number(key.split('.').pop()), code })
+  }
+  const seen = new Map<number, Set<string>>()
+  return copies.filter(({ stage, code }) => {
+    let programs = seen.get(stage)
+    if (!programs) seen.set(stage, (programs = new Set()))
+    if (programs.has(code)) return false
+    programs.add(code)
+    return true
+  })
+}
 export async function restore(file: File, validate: Validator, layout: (x: any) => unknown) {
   const head = new Uint8Array(await file.slice(0, 2).arrayBuffer())
   const stream =
@@ -302,13 +319,7 @@ export async function restore(file: File, validate: Validator, layout: (x: any) 
     ...((data.legacyProgress as number[]) || []),
     ...((old?.data.legacyProgress as number[]) || []),
   ])
-  const copies = [...((old?.data.versions as any[]) || []), ...((data.versions as any[]) || [])]
-  for (const [k, code] of Object.entries(data))
-    if (k.startsWith('lab2.draft.') && dest.data[k] !== code)
-      copies.push({ stage: Number(k.split('.').pop()), code })
-  dest.data.versions = copies.filter(
-    (v, i) => copies.findIndex((a) => a.stage === v.stage && a.code === v.code) === i,
-  )
+  dest.data.versions = mergeVersions(old?.data ?? {}, data)
   const known = new Map((await entries(dest.id)).map((r) => [r.uid, r]))
   const fresh: [Report, boolean][] = []
   for (const item of pack.reports) {
@@ -418,10 +429,7 @@ export async function claim(
     if (deep.progress) deep.legacyProgress = deep.progress = progress(deep.progress as number[])
     if (![0, 1, 2].includes(Number(deep.model))) delete deep.model
     if (![0.65, 0.85, 1, 1.25].includes(Number(deep.quality))) delete deep.quality
-    const versions = [...((dest.data.versions as any[]) || []), ...((deep.versions as any[]) || [])]
-    for (const [k, code] of Object.entries(deep))
-      if (k.startsWith('lab2.draft.') && typeof code === 'string' && dest.data[k] && dest.data[k] !== code)
-        versions.push({ stage: Number(k.split('.').pop()), code })
+    const versions = mergeVersions(dest.data, deep)
     dest.data = {
       ...deep,
       ...dest.data,
