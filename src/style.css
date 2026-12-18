@@ -441,14 +441,6 @@ svg {
   color: var(--cyan);
   font: 700 14px Consolas;
 }
-#leadTag {
-  position: absolute;
-  transform: translate(-50%, -150%);
-  border: 1px solid #4dfdda77;
-  padding: 3px 12px;
-  color: var(--cyan);
-  font: bold 16px Consolas;
-}
 body.dock #sensorHud,
 body.dock #tools,
 body.dock #keys {
@@ -509,38 +501,14 @@ body.dock #dial {
 #brief strong {
   color: #ffa976;
 }
-.feeds {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 11px;
-}
 figure {
   margin: 0;
   min-width: 0;
-}
-.feeds canvas {
-  width: 100%;
-  display: block;
-  aspect-ratio: 16/9;
-  background: #050c12;
-  border-radius: 4px;
-  image-rendering: pixelated;
 }
 figcaption {
   margin-bottom: 5px;
   font-size: 11px;
   color: #bdd0df;
-}
-#data {
-  font:
-    12px/1.55 Consolas,
-    monospace;
-  color: #a7e9de;
-  white-space: pre-wrap;
-  padding: 6px 10px;
-  border: 1px solid #294252;
-  border-radius: 5px;
-  background: #09141f;
 }
 #editor {
   flex: 1;
@@ -647,10 +615,6 @@ figcaption {
   max-width: min(100%, 99vh);
   margin: auto;
 }
-#keyframe {
-  max-height: 28vh;
-  object-fit: contain;
-}
 .sheet article h3 {
   margin: 19px 0 7px;
   color: var(--cyan);
@@ -698,14 +662,6 @@ figcaption {
 }
 .taskrow small {
   margin-left: 7px;
-}
-.chip {
-  display: inline-block;
-  font-size: 12px;
-  padding: 3px 9px;
-  color: #8aecd6;
-  background: #1f4346;
-  border-radius: 4px;
 }
 .stats {
   display: grid;
@@ -775,17 +731,9 @@ td button {
     gap: 7px;
     padding: 10px 14px;
   }
-  #bench .feeds canvas {
-    max-height: 100px;
-    object-fit: contain;
-  }
   #brief {
     font-size: 12px;
     padding: 5px 9px;
-  }
-  #data {
-    font-size: 11px;
-    padding: 4px 8px;
   }
   #editor {
     min-height: 131px;

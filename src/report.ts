@@ -2,7 +2,7 @@ import { Simulation, Command } from './sim'
 import type { Pose } from './view'
 import { tasks, Layout } from './track'
 import { variants } from './programs'
-import { num, str, button } from './hud'
+import { $, modal, num, str, button } from './hud'
 import { read, owner } from './vault'
 export { save, read, storeReport, reports } from './vault'
 import { edition, type Entry, stamp } from './race'
@@ -16,6 +16,11 @@ export function download(name: string, x: unknown, plain = false) {
   )
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+}
+export function importError(message: string) {
+  if ($('why')) $('why').textContent = message
+  else if ($('classMsg')) $('classMsg').textContent = message
+  else modal('导入失败', str(message), true)
 }
 export function pickFile(
   callback: (value: any) => void | Promise<void>,
@@ -157,7 +162,7 @@ export function metrics(r: Report) {
     '</div>'
   )
 }
-export function recordTable(list: (Report | Entry)[]) {
+export function recordTable(list: (Report | Entry)[], inbox = false) {
   return (
     '<table><thead><tr><th>学生 / 时间</th><th>项目 · 工况</th><th>版本</th><th>分数</th><th>用时</th><th>证据</th></tr></thead><tbody>' +
     list
@@ -174,7 +179,7 @@ export function recordTable(list: (Report | Entry)[]) {
           ' ' +
           tasks[r.stage] +
           ' <small>' +
-          resultType(r) +
+          resultType(r, inbox) +
           '</small><br><small>' +
           str(variants[r.stage][r.variant]) +
           '</small></td><td class="mono">' +
@@ -197,11 +202,11 @@ export function recordTable(list: (Report | Entry)[]) {
 }
 const numericList = (v: unknown, max: number) =>
   Array.isArray(v) && v.length <= max && v.every((n) => Number.isSafeInteger(n) && n >= 0)
-function resultType(r: Report | Entry) {
+function resultType(r: Report | Entry, inbox: boolean) {
   if (r.version !== edition) return '旧版归档'
   if (r.trial) return '练习'
   if (!r.success) return '未通过'
-  return r.verified ? '轨迹已校验' : '待复核'
+  return r.verified ? (inbox ? '复算通过' : '本地通过') : '待复核'
 }
 export function validReport(r: Report) {
   if (
@@ -211,7 +216,8 @@ export function validReport(r: Report) {
     (r.uid !== undefined && (typeof r.uid !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(r.uid))) ||
     (r.playerId !== undefined &&
       (typeof r.playerId !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(r.playerId))) ||
-    (r.attempt !== undefined && (typeof r.attempt !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(r.attempt))) ||
+    (r.attempt !== undefined &&
+      (typeof r.attempt !== 'string' || !/^[a-zA-Z0-9-]{1,64}$/.test(r.attempt))) ||
     (r.steps !== undefined && (!Number.isSafeInteger(r.steps) || r.steps < 0)) ||
     (r.splits !== undefined && !numericList(r.splits, 12)) ||
     typeof r.trial !== 'boolean' ||
@@ -272,7 +278,7 @@ export function validReport(r: Report) {
     throw Error('报告格式或代码校验异常')
   return r
 }
-export function csv(list: (Report | Entry)[]) {
+export function csv(list: (Report | Entry)[], inbox = false) {
   const data = [
     [
       '班级',
@@ -309,7 +315,7 @@ export function csv(list: (Report | Entry)[]) {
       new Date(r.id).toLocaleString('zh-CN'),
       r.hash,
       r.success ? '通过' : '未通过',
-      resultType(r),
+      resultType(r, inbox),
       r.challenge ? r.challenge.drifts.length * 100 : r.stats.score,
       r.stats.time,
       r.challenge ? stamp(r.challenge.final) : r.steps ? stamp(r.steps) : '',

@@ -1,3 +1,5 @@
+import { challenge } from './challenge'
+import type { Entry } from './race'
 import { $, str, button as b, modal, num, ctx, drawRoute } from './hud'
 import { tasks, rad } from './track'
 import { variants } from './programs'
@@ -5,11 +7,13 @@ import * as db from './vault'
 import { stamp, difference, results, labels } from './race'
 import { type Report, fmt } from './report'
 
+const elapsed = (r: Report | Entry) => r.challenge?.final ?? r.steps ?? Math.round(r.stats.time * 120)
 type Copy = { stage: number; code: string }
 export function retain(i: number, code: string) {
   if (!code.trim()) return
   const list = db.read<Copy[]>('versions', [])
-  if (!list.some((v) => v.stage === i && v.code === code)) db.save('versions', [{ stage: i, code }, ...list])
+  if (!list.some((v) => v.stage === i && v.code === code))
+    db.save('versions', [{ stage: i, code }, ...list])
 }
 export async function versions(current: number, restore: (i: number, s: string, v: number) => void) {
   const all = await db.entries(),
@@ -64,7 +68,7 @@ export async function versions(current: number, restore: (i: number, s: string, 
                 '</td><td>' +
                 variants[i][r.variant] +
                 '</td><td>' +
-                stamp(r.steps ?? Math.round(r.stats.time * 120)) +
+                stamp(elapsed(r)) +
                 '</td><td>' +
                 b('detail:' + r.uid, '复盘') +
                 ' ' +
@@ -110,8 +114,8 @@ export async function compare(left: string, right: string) {
   if (a.stage !== z.stage || a.variant !== z.variant) throw Error('请选择同一任务与工况')
   const duo = [a, z],
     palette = ['#5dfcdf', '#ff934d']
-  const points = duo.map((r) => r.cup?.sectors || r.splits || [])
-  const times = duo.map((r) => r.steps ?? Math.round(r.stats.time * 120))
+  const points = duo.map((r) => r.challenge?.splits ?? r.cup?.sectors ?? r.splits ?? [])
+  const times = duo.map((r) => elapsed(r))
   const item = (r: Report, i: number) =>
     '<b style="color:' +
     palette[i] +
@@ -194,9 +198,9 @@ export async function compare(left: string, right: string) {
       )
       .join('')
     const c = ctx('paths')
-    const dock = a.stage === 9,
+    const dock = a.stage === 9 || a.stage === challenge,
       scale = 640 / (dock ? 410 : 370)
-    drawRoute(c, pos[0].vehicle, pos[0].vehicle.yaw, true, [], -1, dock)
+    drawRoute(c, pos[0].vehicle, pos[0].vehicle.yaw, true, [], -1, dock, a.stage === challenge)
     c.save()
     c.translate(320, 320)
     c.scale(scale, scale)

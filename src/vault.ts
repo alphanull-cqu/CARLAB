@@ -139,6 +139,15 @@ function insert(tx: IDBTransaction, scope: string, r: Report, valid: boolean) {
   tx.objectStore('reports').add({ scope, uid, report: r })
   tx.objectStore('entries').add({ scope, ...summary(r, valid) })
 }
+function sameReport(a: Report | Entry, b: Report) {
+  return (
+    a.sourceHash === b.sourceHash &&
+    a.id === b.id &&
+    a.studentNo === b.studentNo &&
+    a.steps === b.steps &&
+    a.stage === b.stage
+  )
+}
 async function check(r: Report, local = false) {
   r.uid ??= crypto.randomUUID()
   if (!/^[a-zA-Z0-9-]{1,64}$/.test(r.uid)) throw Error('无效记录编号')
@@ -154,14 +163,7 @@ export async function storeReport(r: Report, scope = owner()) {
   } catch (e) {
     if ((e as Error).name !== 'ConstraintError') throw e
     const prev = await getReport(r.uid!, scope)
-    if (
-      prev.sourceHash !== r.sourceHash ||
-      prev.id !== r.id ||
-      prev.studentNo !== r.studentNo ||
-      prev.steps !== r.steps ||
-      prev.stage !== r.stage
-    )
-      throw Error('记录编号冲突，已保留原记录')
+    if (!sameReport(prev, r)) throw Error('记录编号冲突，已保留原记录')
   }
 }
 // Keep the JSON format compatible with early 3.0 archives. Build one report at
@@ -303,14 +305,7 @@ export async function restore(file: File, validate: Validator, layout: (x: any) 
     if (r.version === edition) r.playerId = dest.id
     const prev = known.get(r.uid)
     if (prev) {
-      if (
-        prev.sourceHash !== r.sourceHash ||
-        prev.id !== r.id ||
-        prev.studentNo !== r.studentNo ||
-        prev.steps !== r.steps ||
-        prev.stage !== r.stage
-      )
-        throw Error('同一记录内容冲突，已取消导入')
+      if (!sameReport(prev, r)) throw Error('同一记录内容冲突，已取消导入')
       continue
     }
     fresh.push([r, ok])
@@ -414,7 +409,10 @@ export async function claim(
       ...deep,
       ...dest.data,
       versions,
-      progress: progress([...((deep.progress as number[]) || []), ...((p.data.progress as number[]) || [])]),
+      progress: progress([
+        ...((deep.progress as number[]) || []),
+        ...((p.data.progress as number[]) || []),
+      ]),
     }
   }
   const incoming: Report[] = []

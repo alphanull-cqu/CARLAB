@@ -1,3 +1,4 @@
+import { physicsHz } from './timing'
 import {
   Block,
   Point,
@@ -20,7 +21,7 @@ import {
 import type { Pose } from './view'
 export type Command = { v: number; steer: number; brake: boolean; hand: boolean }
 export const idle = (): Command => ({ v: 0, steer: 0, brake: false, hand: false })
-export const dt = 1 / 120
+export const dt = 1 / physicsHz
 export const stop = (x: number, step: number) => clamp(x, -step, step)
 const forward = (yaw: number) => ({ x: Math.sin(yaw), z: -Math.cos(yaw) })
 const right = (yaw: number) => ({ x: Math.cos(yaw), z: Math.sin(yaw) })

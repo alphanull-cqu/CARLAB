@@ -1,4 +1,4 @@
-import { inner } from './challenge'
+import { inner, fork, join, speedLine, releaseLine, driftStart, driftEnd, divider } from './challenge'
 import { names, area, route, starts, Point, Layout, zoneRects, cones } from './track'
 import { Simulation, Command, spawn } from './sim'
 import { PortSim, route as dockRoute, gates, spot } from './circuit'
@@ -41,7 +41,7 @@ export function initHud() {
  <div id="keys" class="glass"><span>${['W', 'A', 'S', 'D'].map(code).join('')}驾驶</span><span>${code('Space')}制动</span><span>${code('R')}复位</span><span>拖动环视 · 滚轮缩放</span></div>
  <div id="notice" hidden></div>
  <div id="sensorHud" class="glass" hidden><div class="row spread"><b id="sensorTitle">前视相机</b><small id="channel">CAM　01</small></div><canvas id="cam" width="224" height="126"></canvas><div class="row spread" id="reading"></div></div>
- <div id="leadTag" class="glass" hidden></div></div>
+</div>
  <div id="lounge" hidden></div><aside id="bench" hidden></aside><div id="overlay" class="interactive" hidden></div>`
 }
 let timer = 0
@@ -119,6 +119,26 @@ export function gauge(sim: Simulation, cmd: Command, cam: string) {
     sim instanceof PortSim ? '嘉陵智港' : sim.p.z > 119 && sim.p.x > -68 ? '操控场' : area(sim.s)
   $('carTag').textContent = names[sim.id] + '　/　' + cam
 }
+// Reuse world-space strokes. The canvas transform (including zoom and yaw) remains per view.
+const strokes = new WeakMap<Point[], Path2D>()
+function fixedPath(points: Point[]) {
+  let path = strokes.get(points)
+  if (!path) {
+    path = new Path2D()
+    for (const p of points) path.lineTo(p.x, p.z)
+    strokes.set(points, path)
+  }
+  return path
+}
+const outer = dockRoute.slice(fork, join + 1)
+const speedZone = dockRoute.slice(speedLine, releaseLine + 1)
+const driftZone = dockRoute.slice(driftStart, driftEnd + 1)
+const barriers = dockRoute.slice(divider - 24, divider + 1)
+const bridge = route.slice(612, 735)
+const targets = starts.map((s) => route.slice(s, s + 72))
+const taskSpawns = Array.from({ length: 8 }, (_, i) => spawn(i))
+const gatePositions = gates.map((g) => spot(g).p)
+
 export function drawRoute(
   c: CanvasRenderingContext2D,
   p: Point,
@@ -128,6 +148,7 @@ export function drawRoute(
   target = -1,
   dock = false,
   duel = false,
+  trailLength = trail.length,
 ) {
   const w = c.canvas.width,
     h = c.canvas.height,
@@ -171,23 +192,29 @@ export function drawRoute(
     for (const [x, X, z, Z] of zoneRects) c.fillRect(x, z, X - x, Z - z)
   }
   function path(a: Point[], color: string, line: number) {
-    c.beginPath()
-    for (const q of a) c.lineTo(q.x, q.z)
     c.strokeStyle = color
     c.lineWidth = line
+    c.stroke(fixedPath(a))
+  }
+  function trace() {
+    if (!trailLength) return
+    c.beginPath()
+    for (let i = 0; i < trailLength; i++) c.lineTo(trail[i].x, trail[i].z)
+    c.strokeStyle = '#ffcc65'
+    c.lineWidth = 2
     c.stroke()
   }
   if (dock) {
     path(dockRoute, '#69909c', 11)
     path(dockRoute, '#bfd9df', 1)
-    if (trail.length) path(trail, '#ffcc65', 2)
+    trace()
     c.fillStyle = '#3ad9c3'
     if (duel) {
-      path(dockRoute.slice(370, 531), '#35d9bd', 10)
+      path(outer, '#35d9bd', 10)
       path(inner, '#ff9539', 7)
-      path(dockRoute.slice(120, 159), '#ffce59', 9)
-      path(dockRoute.slice(937, 1022), '#c9a0ff', 10)
-      path(dockRoute.slice(563, 588), '#55baff', 9)
+      path(speedZone, '#ffce59', 9)
+      path(driftZone, '#c9a0ff', 10)
+      path(barriers, '#55baff', 9)
       if (full && w > 350) {
         c.font = 'bold 11px Consolas'
         c.fillText('A', 173, -54)
@@ -195,8 +222,7 @@ export function drawRoute(
         c.fillText('B', 109, -54)
       }
     } else c.fillRect(-78, 117, 176, 11)
-    for (const [i, g] of gates.entries()) {
-      const v = spot(g).p
+    for (const [i, v] of gatePositions.entries()) {
       c.fillStyle = i === 3 ? '#ff7621' : '#dcefed'
       c.beginPath()
       c.arc(v.x, v.z, 5.5, 0, Math.PI * 2)
@@ -222,11 +248,11 @@ export function drawRoute(
   } else {
     path(route, '#688091', 11)
     path(route, '#91b1bd', 1)
-    path(route.slice(612, 735), '#f46836', 3)
-    if (target >= 0) path(route.slice(starts[target], starts[target] + 72), '#4bf4d7', 2.4)
-    if (trail.length) path(trail, '#ffcc65', 2)
+    path(bridge, '#f46836', 3)
+    if (target >= 0) path(targets[target] ?? [], '#4bf4d7', 2.4)
+    trace()
     for (let i = 0; i < 8; i++) {
-      const q = spawn(i)
+      const q = taskSpawns[i]
       c.beginPath()
       c.fillStyle = i === target ? '#f87a2e' : '#dce8ed'
       c.arc(q.x, q.z, full ? 6 : 2.9, 0, Math.PI * 2)

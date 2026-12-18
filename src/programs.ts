@@ -43,6 +43,16 @@ export const variants = [
   ['三圈 · 统一赛况'],
   ['挑战老师'],
 ]
+export function isAssignment(stage: number, variant: number) {
+  return (
+    Number.isInteger(stage) &&
+    stage >= 0 &&
+    stage < 6 &&
+    Number.isInteger(variant) &&
+    variant >= 0 &&
+    variant < variants[stage].length
+  )
+}
 export const hardware: Record<string, string> = {
   keys: '键盘',
   front: '前视',

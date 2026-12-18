@@ -1,3 +1,4 @@
+import { ranks } from './timing'
 import { $, str, button as b, modal, show, num } from './hud'
 import { names, tasks } from './track'
 import { variants } from './programs'
@@ -316,7 +317,7 @@ export async function leaderboard(index = -1, school = false) {
     .map((row) => ({ ...row, value: index < 0 ? sum(row.scores) : row.scores[index]?.steps }))
     .filter((r) => r.value !== undefined)
     .sort((a, b) => a.value! - b.value!)
-  let rank = 0
+  const places = ranks(list, (r) => r.value)
   modal(
     '计时榜　<small>山地试验园　 /　 巡山 01</small>',
     '<div class="stack"><div class="row wrap">' +
@@ -342,12 +343,11 @@ export async function leaderboard(index = -1, school = false) {
       '<th>有效用时</th></tr></thead><tbody>' +
       list
         .map((r, i) => {
-          if (!i || list[i - 1].value !== r.value) rank = i + 1
           return (
             '<tr class="' +
             (r.no === db.active!.no ? 'mine' : '') +
             '"><td class="orange"># ' +
-            rank +
+            places[i] +
             '</td><td>' +
             str(r.name) +
             ' <small>' +
@@ -382,15 +382,13 @@ export async function leaderboard(index = -1, school = false) {
   )
   if (school)
     $('scoreFile').onclick = () => {
-      let pos = 0
       const columns = index < 0 ? tasks.slice(0, 6) : [tasks[index]]
       exportCSV('CARLAB-班级计时榜.csv', [
         ['名次', '姓名', '学号', ...columns, '总秒数', '物理步数'],
         ...list.map((r, j) => {
-          if (!j || r.value !== list[j - 1].value) pos = j + 1
           const scored = index < 0 ? r.scores : [r.scores[index]]
           return [
-            pos,
+            places[j],
             r.name,
             r.no,
             ...scored.map((score) => stamp(score!.steps)),

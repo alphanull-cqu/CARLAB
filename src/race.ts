@@ -1,3 +1,5 @@
+import { physicsHz } from './timing'
+import { totalSteps } from './grades'
 import { controlSteps, validControl } from './protocol'
 import { ChallengeSim, challenge as mode, season } from './challenge'
 import type { Report, Tick } from './report'
@@ -17,18 +19,7 @@ export const labels = [
   ['入弯', '上桥', '跟车过门'],
   ['接近目标', '主动制动', '停车'],
 ]
-export const stamp = (steps: number) => {
-  const ms = Math.round((steps * 1000) / 120)
-  return (
-    String(Math.floor(ms / 60000)).padStart(2, '0') +
-    ':' +
-    String(Math.floor(ms / 1000) % 60).padStart(2, '0') +
-    '.' +
-    String(ms % 1000).padStart(3, '0')
-  )
-}
-export const difference = (steps: number) =>
-  (steps > 0 ? '+' : steps < 0 ? '−' : '±') + (Math.abs(steps) / 120).toFixed(3) + ' s'
+export { stamp, difference } from './timing'
 export function sector(s: Simulation) {
   const i = s.stage
   if (i === 0) return s.phase
@@ -73,7 +64,7 @@ export function eligible(r: Report) {
     r.ticks.length === Math.ceil(r.steps! / 6) &&
     r.splits?.length === 3 &&
     r.splits[2] === r.steps &&
-    Math.abs(r.stats.time - r.steps! / 120) < 1e-6
+    Math.abs(r.stats.time - r.steps! / physicsHz) < 1e-6
   )
 }
 export function verifyRun(r: Report) {
@@ -90,7 +81,7 @@ export function verifyRun(r: Report) {
       !r.attempt ||
       r.steps !== r.cup.laps[2] ||
       r.cup.pit !== 3 ||
-      Math.abs(r.stats.time - r.steps / 120) > 1e-6
+      Math.abs(r.stats.time - r.steps / physicsHz) > 1e-6
     )
       return false
   } else if (duel) {
@@ -146,68 +137,34 @@ export function verifyRun(r: Report) {
     )
   return JSON.stringify(points) === JSON.stringify(r.splits)
 }
-export type Entry = Pick<
-  Report,
-  | 'verified'
-  | 'id'
-  | 'uid'
-  | 'student'
-  | 'studentNo'
-  | 'course'
-  | 'stage'
-  | 'variant'
-  | 'trial'
-  | 'hash'
-  | 'success'
-  | 'steps'
-  | 'splits'
-  | 'attempt'
-  | 'rules'
-  | 'stats'
-  | 'message'
-  | 'version'
-> & { challenge?: Report['challenge']; sourceHash?: string; valid: boolean }
+// Only these fields enter the small index. Never copy code, inputs or images here.
+const fields = [
+  'verified',
+  'id',
+  'uid',
+  'student',
+  'studentNo',
+  'course',
+  'stage',
+  'variant',
+  'trial',
+  'hash',
+  'success',
+  'steps',
+  'splits',
+  'attempt',
+  'rules',
+  'stats',
+  'message',
+  'version',
+  'sourceHash',
+] as const satisfies readonly (keyof Report)[]
+type IndexRow = Pick<Report, (typeof fields)[number]>
+export type Entry = IndexRow & { challenge?: Report['challenge']; valid: boolean }
 export function summary(r: Report, valid: boolean): Entry {
-  const {
-    id,
-    uid,
-    student,
-    studentNo,
-    course,
-    stage,
-    variant,
-    trial,
-    hash,
-    success,
-    steps,
-    splits,
-    attempt,
-    rules,
-    stats,
-    message,
-    version,
-    sourceHash,
-  } = r
+  const row = Object.fromEntries(fields.map((k) => [k, r[k]])) as IndexRow
   return {
-    verified: r.verified,
-    id,
-    uid,
-    student,
-    studentNo,
-    course,
-    stage,
-    variant,
-    trial,
-    hash,
-    success,
-    steps,
-    splits,
-    attempt,
-    rules,
-    stats,
-    message,
-    version,
-    sourceHash,
+    ...row,
     challenge: r.stage === mode && valid ? r.challenge : undefined,
     valid: valid && !!eligible(r),
   }
@@ -233,7 +190,7 @@ export function results(entries: Entry[]) {
   return best
 }
 export const sum = (best: ReturnType<typeof results>) =>
-  best.every(Boolean) ? best.reduce((n, r) => n + r!.steps, 0) : undefined
+  totalSteps(best.map((r) => r?.steps ?? null)) ?? undefined
 export function mask(no: string) {
   return no.length > 4 ? '•••• ' + no.slice(-4) : '••••'
 }

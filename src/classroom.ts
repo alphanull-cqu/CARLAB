@@ -1,7 +1,14 @@
+import { isAssignment } from './programs'
 import { Report, validReport, storeReport } from './report'
 import { teacher } from './vault'
 export type Assignment = { course: string; stage: number; variant: number }
-type Link = { peer: RTCPeerConnection; channel?: RTCDataChannel; student: boolean; name: string; no?: string }
+type Link = {
+  peer: RTCPeerConnection
+  channel?: RTCDataChannel
+  student: boolean
+  name: string
+  no?: string
+}
 type Invite = { room: string; sdp: RTCSessionDescriptionInit }
 type Packet =
   | { kind: 'profile'; name: string; no?: string }
@@ -56,13 +63,7 @@ export class Classroom {
           }
           if (student && msg.kind === 'task') {
             const a = msg.job
-            if (
-              !Number.isInteger(a.stage) ||
-              a.stage < 0 ||
-              a.stage > 5 ||
-              !(a.stage === 1 ? [0, 1, 2] : [0, 1]).includes(a.variant)
-            )
-              throw Error()
+            if (!isAssignment(a.stage, a.variant)) throw Error()
             this.job = { course: String(a.course).slice(0, 48), stage: a.stage, variant: a.variant }
             this.say('已收到作业 · 返回班级面板查看')
           }
