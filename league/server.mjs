@@ -3,16 +3,19 @@ import { randomBytes, createHash } from 'node:crypto'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'
+import { Worker, isMainThread, parentPort } from 'node:worker_threads'
 import { season } from '../src/challenge.ts'
 import { replay } from '../src/recording.ts'
 
 if (!isMainThread) {
-  try {
-    parentPort.postMessage(replay(workerData))
-  } catch {
-    parentPort.postMessage(null)
-  }
+  parentPort.on('message', (record) => {
+    try {
+      // A new simulator is constructed for every record, even on a warm worker.
+      parentPort.postMessage(replay(record))
+    } catch {
+      parentPort.postMessage(null)
+    }
+  })
 } else {
   const folder = resolve(process.env.LEAGUE_DATA || 'league-data')
   mkdirSync(folder, { recursive: true, mode: 0o700 })
@@ -48,7 +51,13 @@ if (!isMainThread) {
     const teacher = Number(command === 'teacher'),
       count = teacher ? 1 : Number(num)
     const valid = (s) => typeof s === 'string' && /^[\p{L}\p{N}_-]{1,16}$/u.test(s)
-    if (!valid(team) || (!teacher && !valid(prefix)) || !Number.isInteger(count) || count < 1 || count > 500)
+    if (
+      !valid(team) ||
+      (!teacher && !valid(prefix)) ||
+      !Number.isInteger(count) ||
+      count < 1 ||
+      count > 500
+    )
       throw Error('issue 班级 昵称前缀 数量   或   teacher 教师昵称')
     const rows = transact(() =>
       Array.from({ length: count }, (_, i) => {
@@ -93,7 +102,13 @@ if (!isMainThread) {
     ).all()
     const rows = all.map((r) => {
       const s = JSON.parse(r.best)
-      return { team: r.team, nick: r.nick, final: s.final, penalty: s.final - s.raw, drifts: s.drifts.length }
+      return {
+        team: r.team,
+        nick: r.nick,
+        final: s.final,
+        penalty: s.final - s.raw,
+        drifts: s.drifts.length,
+      }
     })
     const first = all[0]?.first ? rows[0] : null
     rows.sort((a, b) => a.final - b.final)
@@ -132,19 +147,60 @@ if (!isMainThread) {
       return { race, final: score.final, best }
     })
   }
-  function judge(record) {
-    return new Promise((ok, no) => {
-      const w = new Worker(__filename, { workerData: record, resourceLimits: { maxOldGenerationSizeMb: 96 } })
-      const timeout = setTimeout(() => w.terminate(), 15000)
-      w.once('message', ok)
-      w.once('error', no)
-      w.once('exit', () => {
-        clearTimeout(timeout)
-        no(Error('复算超时'))
-      })
-    })
-  }
   function serve() {
+    // One job at a time per worker. Keep only recently used judges; the active set bounds concurrency.
+    const idle = new Map()
+    function judge(record) {
+      return new Promise((resolve, reject) => {
+        let w = idle.keys().next().value
+        if (w) {
+          clearTimeout(idle.get(w))
+          idle.delete(w)
+        } else {
+          w = new Worker(__filename, { resourceLimits: { maxOldGenerationSizeMb: 96 } })
+          w.on('error', () => w.terminate())
+          w.once('exit', () => {
+            clearTimeout(idle.get(w))
+            idle.delete(w)
+          })
+        }
+        const timer = setTimeout(() => w.terminate(), 15000)
+        const failed = () => {
+          clearTimeout(timer)
+          reject(Error('复算中断或超时'))
+        }
+        w.once('exit', failed)
+        w.once('message', (score) => {
+          clearTimeout(timer)
+          w.off('exit', failed)
+          idle.set(
+            w,
+            setTimeout(() => {
+              idle.delete(w)
+              w.terminate()
+            }, 30000),
+          )
+          resolve(score)
+        })
+        w.postMessage(record)
+      })
+    }
+    // data_version covers other CLI connections, total_changes() covers this connection.
+    const revision = sql('SELECT data_version, total_changes() AS writes FROM pragma_data_version')
+    let cache
+    function publicBoard(req, res) {
+      const { data_version, writes } = revision.get()
+      if (!cache || data_version !== cache.data_version || writes !== cache.writes) {
+        const data = Buffer.from(JSON.stringify(board()))
+        const etag = '"' + createHash('sha256').update(data).digest('hex') + '"'
+        cache = { data_version, writes, data, etag }
+      }
+      res.setHeader('Cache-Control', 'private, no-cache')
+      res.setHeader('ETag', cache.etag)
+      if (req.headers['if-none-match'] === cache.etag) return res.writeHead(304).end()
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      return res.end(cache.data)
+    }
     const active = new Set(),
       counters = new Map()
     const cap = Math.max(1, Math.min(8, parseInt(process.env.JUDGE_JOBS) || 2))
@@ -196,7 +252,7 @@ if (!isMainThread) {
           return res.end(readFileSync(join(__dirname, name)))
         }
         if (rate('ip:' + req.socket.remoteAddress, 3000)) return send(429, '访问过于频繁')
-        if (req.method === 'GET' && req.url === '/board') return send(200, board())
+        if (req.method === 'GET' && req.url === '/board') return publicBoard(req, res)
         if (req.method !== 'POST' || !['/me', '/finish'].includes(req.url)) return send(404, '无此接口')
         const max = 420000
         if (Number(req.headers['content-length']) > max) return send(413, '提交过大')

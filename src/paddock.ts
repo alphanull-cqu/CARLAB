@@ -20,7 +20,7 @@ let error = ''
 async function get(url: string, path: string, code?: string, data?: object) {
   const response = await fetch(url + path, {
     method: code ? 'POST' : 'GET',
-    cache: 'no-store',
+    cache: code ? 'no-store' : 'no-cache',
     credentials: 'omit',
     redirect: 'error',
     referrerPolicy: 'no-referrer',

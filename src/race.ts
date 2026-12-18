@@ -1,3 +1,4 @@
+import { controlSteps, validControl } from './protocol'
 import { ChallengeSim, challenge as mode, season } from './challenge'
 import type { Report, Tick } from './report'
 import { Simulation } from './sim'
@@ -109,16 +110,14 @@ export function verifyRun(r: Report) {
           typeof x === 'string' &&
           devices[r.stage].includes(x.startsWith('key:') ? 'keys' : x.split(':')[0]),
       ) ||
-      t.cmd.v < -7 ||
-      t.cmd.v > 27 ||
-      Math.abs(t.cmd.steer) > 36.00001 ||
+      !validControl(t.cmd.v, t.cmd.steer, 36.00001) ||
       typeof t.cmd.hand !== 'boolean' ||
       typeof t.cmd.brake !== 'boolean' ||
       (!t.sent && (t.cmd.v || t.cmd.steer || t.cmd.brake || t.cmd.hand))
     )
       return false
     observe(sim, t.input, t.reads, t.cmd)
-    for (let n = 0; n < 6 && !sim.status; n++) {
+    for (let n = 0; n < controlSteps && !sim.status; n++) {
       sim.step(t.cmd)
       if (!port) split(sim, points)
     }

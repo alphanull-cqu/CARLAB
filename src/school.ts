@@ -1,3 +1,4 @@
+import { teacherHost } from './protocol'
 import { $, button as b, str, modal, note } from './hud'
 import { active, getReport, read, save, entries } from './vault'
 import { type Entry, type Best, results, stamp } from './race'
@@ -25,17 +26,10 @@ const val = (n?: number | null) => (n ? stamp(n) : '—')
 function destination() {
   const [addr, pin] = input('classHost').split('#'),
     code = pin || input('classCode')
-  const [ip, p] = addr.split(':'),
-    port = p ? Number(p) : 5194
-  if (
-    !/^(localhost|(?:\d{1,3}\.){3}\d{1,3})(:\d{1,5})?$/.test(addr) ||
-    (ip !== 'localhost' && ip.split('.').some((x) => Number(x) > 255 || String(Number(x)) !== x)) ||
-    port < 1 ||
-    port > 65535 ||
-    !/^\d{6}$/.test(code)
-  )
+  const host = teacherHost(addr)
+  if (!host || !/^\d{6}$/.test(code))
     throw Error('填写教师电脑的 IPv4 地址和六位班级码，也可以直接粘贴邀请')
-  return { host: ip + ':' + port, code }
+  return { host, code }
 }
 export class SchoolLink {
   private book: Book = { current: '', accounts: [] }
@@ -119,10 +113,13 @@ export class SchoolLink {
     }
     const push = () => {
       if (!this.online || ws.readyState !== 1) return
-      ws.send(JSON.stringify({ kind: 'status', ...this.status(), passed: this.best.filter(Boolean).length }))
+      ws.send(
+        JSON.stringify({ kind: 'status', ...this.status(), passed: this.best.filter(Boolean).length }),
+      )
     }
     this.timer = window.setInterval(() => {
-      if (Date.now() - this.last > 15000 || (this.uploading && Date.now() - this.started > 60000)) ws.close()
+      if (Date.now() - this.last > 15000 || (this.uploading && Date.now() - this.started > 60000))
+        ws.close()
       else push()
     }, 3000)
     ws.onmessage = ({ data }) => {
@@ -238,7 +235,8 @@ export class SchoolLink {
       if (blob.size > 96 * 1024 * 1024) throw Error('超过单次上限，请导出 JSON 交给教师')
       const payload = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob()
       if (payload.size > 24 * 1024 * 1024) throw Error('压缩后过大，请导出 JSON')
-      if (ws === this.ws && ws.readyState === 1 && this.uploading === job && this.matches(a)) ws.send(payload)
+      if (ws === this.ws && ws.readyState === 1 && this.uploading === job && this.matches(a))
+        ws.send(payload)
     } catch (e) {
       if (ws !== this.ws) return
       job.error = String((e as Error).message)
@@ -368,7 +366,9 @@ export class SchoolLink {
               str(r.no) +
               '</small></td>' +
               r.times
-                .map((t, i) => '<td class="mono ' + (i === this.tab ? 'cyan' : '') + '">' + val(t) + '</td>')
+                .map(
+                  (t, i) => '<td class="mono ' + (i === this.tab ? 'cyan' : '') + '">' + val(t) + '</td>',
+                )
                 .join('') +
               '<td class="cyan mono">' +
               val(score) +

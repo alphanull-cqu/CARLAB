@@ -2,15 +2,7 @@ import type { Tick } from './report'
 import { active, digest, read, save } from './vault'
 import { $, button as b, modal, note, str } from './hud'
 import { type PortSim } from './circuit'
-type Packet = {
-  kind: 'frame'
-  n: number
-  steps: number
-  x: number
-  z: number
-  commands: (number | boolean)[][]
-  hash: string
-}
+import { type Packet, encodeFrame, teacherHost, cupVersion } from './protocol'
 type Receipt = { number: number; room: string; ok: boolean; steps: number; message: string }
 export function lobby() {
   modal(
@@ -30,13 +22,14 @@ export function lobby() {
 export function address() {
   const host = $<HTMLInputElement>('host').value.trim(),
     room = $<HTMLInputElement>('invite').value.trim()
-  if (!/^(localhost|(?:\d{1,3}\.){3}\d{1,3})(:\d{1,5})?$/.test(host) || !/^\d{6}$/.test(room))
-    throw Error('请填写教师局域网 IP 与六位房间号')
+  const dest = teacherHost(host)
+  if (!dest || !/^\d{6}$/.test(room)) throw Error('请填写教师局域网 IP 与六位房间号')
   save('host', host)
-  return { room, url: 'ws://' + host + (host.includes(':') ? '' : ':5194') + '/cup' }
+  return { room, url: 'ws://' + dest + '/cup' }
 }
 export class RaceConnection {
   private socket?: WebSocket
+  private binary = false
   private timer = 0
   private wake = 0
   private start = 0
@@ -85,8 +78,9 @@ export class RaceConnection {
       }, 700)
     })
   }
-  private send(data: unknown) {
-    if (this.socket?.readyState === 1) this.socket.send(JSON.stringify(data))
+  private send(data: Packet | { kind: 'ping' | 'join' | 'leave'; [k: string]: unknown }) {
+    if (this.socket?.readyState === 1)
+      this.socket.send(this.binary && data.kind === 'frame' ? encodeFrame(data) : JSON.stringify(data))
   }
   private say(message: string) {
     this.label.hidden = false
@@ -119,7 +113,7 @@ export class RaceConnection {
       this.send({
         kind: 'join',
         room: this.config.room,
-        version: 'JL-CUP/3.0.1',
+        version: cupVersion,
         name: active!.name,
         no: active!.no,
         hash: this.hash,
@@ -140,6 +134,7 @@ export class RaceConnection {
       }
       if (m.kind === 'rejected') this.fail(m.message)
       if (m.kind === 'ready') {
+        this.binary = m.wire === 1
         this.ticket = m.ticket
         this.ready = true
         this.index = m.number

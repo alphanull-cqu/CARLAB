@@ -8,6 +8,7 @@ import { readFileSync, appendFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createClasses } from './classes.mjs'
 import { spawn } from 'node:child_process'
+import { cupVersion as version, controlSteps, validControl, decodeFrame } from '../src/protocol.ts'
 import { PortSim, route, lapLength } from '../src/circuit.ts'
 
 const port = Number(process.env.CUP_PORT || 5194)
@@ -26,13 +27,14 @@ const adapters =
               name,
               order: x.address.startsWith('169.254.')
                 ? 2
-                : Number(/vmware|vmnet|vEthernet|virtual|wsl|docker|tun\d*\b|vpn|tailscale|虚拟/i.test(name)),
+                : Number(
+                    /vmware|vmnet|vEthernet|virtual|wsl|docker|tun\d*\b|vpn|tailscale|虚拟/i.test(name),
+                  ),
             })),
         )
         .sort((a, b) => a.order - b.order)
 const hosts = bind === '127.0.0.1' ? ['127.0.0.1'] : adapters.map((a) => a.ip)
 const interfaces = Object.fromEntries(adapters.map((a) => [a.ip, a.name]))
-const version = 'JL-CUP/3.0.1'
 const runs = new Map(),
   spectators = new Set()
 const code = () => String(randomInt(100000, 1000000))
@@ -50,7 +52,8 @@ const screens = new Map([
 ])
 const local = (req) => req.socket.remoteAddress === '127.0.0.1' && req.headers.host === '127.0.0.1:' + port
 const send = (ws, msg) => {
-  if (ws?.readyState === 1 && ws.bufferedAmount < 3000000) ws.send(JSON.stringify(msg))
+  if (ws?.readyState === 1 && ws.bufferedAmount < 3000000)
+    ws.send(typeof msg === 'string' ? msg : JSON.stringify(msg))
 }
 const clock = () => Date.now()
 const safe = (x) =>
@@ -108,7 +111,19 @@ function board() {
 }
 function csv() {
   const rows = [
-    ['名次', '姓名', '学号', '状态', '总秒数', '一圈', '二圈', '三圈', '进站', '分段累计步数', '程序 SHA256'],
+    [
+      '名次',
+      '姓名',
+      '学号',
+      '状态',
+      '总秒数',
+      '一圈',
+      '二圈',
+      '三圈',
+      '进站',
+      '分段累计步数',
+      '程序 SHA256',
+    ],
     ...board().map((r) => [
       r.valid ? r.rank : '',
       r.name,
@@ -276,9 +291,9 @@ server.on('upgrade', (req, sock, head) => {
         r.offline = clock()
       }
     })
-    ws.on('message', (buf) => {
+    ws.on('message', (buf, binary) => {
       try {
-        const m = JSON.parse(buf.toString())
+        const m = binary ? decodeFrame(buf) : JSON.parse(buf.toString())
         if (m.kind === 'ping') {
           send(ws, { kind: 'pong', t: m.t, server: clock() })
           return
@@ -315,7 +330,7 @@ server.on('upgrade', (req, sock, head) => {
             runs.set(r.no, r)
           }
           clearTimeout(deadline)
-          send(ws, { kind: 'ready', ticket: r.ticket, number: r.number, n: r.n, start })
+          send(ws, { kind: 'ready', wire: 1, ticket: r.ticket, number: r.number, n: r.n, start })
           if (r.done) send(ws, r.receipt)
           return
         }
@@ -341,18 +356,14 @@ server.on('upgrade', (req, sock, head) => {
         for (const [v, steer, brake, hand, front, radar] of m.commands) {
           if (
             s.status ||
-            !Number.isFinite(v) ||
-            !Number.isFinite(steer) ||
-            v < -7 ||
-            v > 27 ||
-            Math.abs(steer) > 36.001 ||
+            !validControl(v, steer, 36.001) ||
             [brake, hand, front, radar].some((x) => typeof x !== 'boolean')
           )
             throw Error()
           s.usedCamera ||= front
           s.readRadar ||= radar
           const cmd = { v, steer, brake, hand }
-          for (let i = 0; i < 6 && !s.status; i++) s.step(cmd)
+          for (let i = 0; i < controlSteps && !s.status; i++) s.step(cmd)
         }
         if (
           m.steps !== s.steps ||
@@ -382,12 +393,15 @@ setInterval(() => {
       }
       if (start && now - start > 1200000) finish(r, '比赛超时')
     }
+  const ranking = ++seq % 5 === 0
+  if (!spectators.size && (!ranking || !runs.size)) return
   const list = board()
   if (spectators.size) {
     const projection = list.map(({ no, hash, ...row }) => row)
-    for (const ws of spectators) send(ws, { kind: 'board', room, start, now, list: projection })
+    const message = JSON.stringify({ kind: 'board', room, start, now, list: projection })
+    for (const ws of spectators) send(ws, message)
   }
-  if (++seq % 5) return
+  if (!ranking) return
   const top = list.slice(0, 10).map((r) => [r.number, r.name, r.lap, r.steps, r.pit])
   for (const r of list)
     if (r.live) send(runs.get(r.no).ws, { kind: 'rank', rank: r.rank, count: list.length, top })

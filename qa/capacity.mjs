@@ -1,5 +1,6 @@
 // Loopback integration test only. Isolated room, no production records, no finishes.
 // Each connection sends constant straight-line input for 15 s. No renderer or Python worker.
+import { encodeFrame, decodeFrame } from '../src/protocol.ts'
 import { WebSocket } from 'ws'
 import { PortSim } from '../src/circuit.ts'
 import { spawn } from 'node:child_process'
@@ -10,6 +11,26 @@ import { join } from 'node:path'
 import { once } from 'node:events'
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
+const test = {
+  kind: 'frame',
+  n: 65537,
+  steps: 90,
+  hash: 'a0b1c2d3'.repeat(8),
+  x: -123.999,
+  z: 0.01,
+  commands: [
+    [-0, Math.PI, true, false, true, false],
+    [27, -36, false, true, false, true],
+  ],
+}
+for (const packet of [test, { ...test, commands: test.commands.slice(0, 1) }]) {
+  const wire = Buffer.from(encodeFrame(packet))
+  const offset = Buffer.concat([Buffer.alloc(7), wire]).subarray(7)
+  assert.deepEqual(decodeFrame(offset), packet)
+  assert.throws(() => decodeFrame(wire.subarray(1)))
+  wire[wire.length - 1] = 16
+  assert.throws(() => decodeFrame(wire))
+}
 const cwd = mkdtempSync(join(tmpdir(), 'CARLAB-room-'))
 for (const file of ['tower.html', 'room.cjs', 'observer.js', 'observer.html']) {
   if (existsSync('teacher/bin/' + file)) copyFileSync('teacher/bin/' + file, join(cwd, file))
@@ -60,6 +81,7 @@ async function load(size) {
     const ws = (seat.ws = socket(false, (m) => {
       if (m.kind === 'ready') {
         if (seat.ticket) rejoins++
+        assert.equal(m.wire, 1)
         seat.ticket = m.ticket
         seat.ready = true
         seat.start = m.start
@@ -95,6 +117,8 @@ async function load(size) {
   const start = seats[0].start
   assert(seats.every((s) => s.start === start))
   const packets = 150
+  let jsonBytes = 0,
+    binaryBytes = 0
   for (let n = 0; n < packets; n++) {
     await sleep(Math.max(0, start + (n + 1) * 100 - Date.now()))
     if (n === 60) {
@@ -107,7 +131,7 @@ async function load(size) {
       for (let j = 0; j < 12; j++) car.step({ v: 4, steer: 0, brake: false, hand: false })
       assert(!car.status)
       const input = [4, 0, false, false, false, false]
-      const data = JSON.stringify({
+      const frame = {
         kind: 'frame',
         n,
         hash,
@@ -115,7 +139,12 @@ async function load(size) {
         x: car.p.x,
         z: car.p.z,
         commands: [input, input],
-      })
+      }
+      const encoded = encodeFrame(frame),
+        legacy = JSON.stringify(frame)
+      jsonBytes += Buffer.byteLength(legacy)
+      binaryBytes += encoded.byteLength
+      const data = s === seats.at(-1) ? legacy : encoded
       s.pending.push({ data, n, time: performance.now() })
       if (s.ready) s.ws.send(data)
     }
@@ -137,6 +166,8 @@ async function load(size) {
       seconds: packets / 10,
       verifiedSteps: 12 * packets * size,
       packets: dist.length,
+      jsonBytes,
+      binaryBytes,
       rejoins,
       p50ms: quant(0.5),
       p95ms: quant(0.95),
