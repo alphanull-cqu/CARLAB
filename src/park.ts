@@ -474,8 +474,9 @@ function train(scene: T.Scene) {
     for (let i = 0; i < length; i += 4) b.beam(c, p(i).add(vec(0, h)), p(i + 4).add(vec(0, h)), w, w * 0.65)
   }
   b.flush()
-  const cars = Array.from({ length: 6 }, () => {
-    const g = group(scene)
+  const carriage = new T.Group()
+  {
+    const g = carriage
     box(g, girder, 0, 2.43, 0, 3.44, 3.6, 14.4, 0.48)
     box(g, ink(0x1c3949, 0.21, 0.31), 0, 2.87, 0, 3.49, 1.58, 14.46, 0.29)
     const stripe = ink(0x2ca892)
@@ -485,7 +486,11 @@ function train(scene: T.Scene) {
     }
     box(g, ink(iron), 0, 4.28, 0, 2.05, 0.43, 8.81, 0.135)
     bake(g)
-    return g
+  }
+  const cars = Array.from({ length: 6 }, (_, i) => {
+    const car = i ? carriage.clone() : carriage
+    scene.add(car)
+    return car
   })
   return (time: number) =>
     cars.forEach((c, i) => {

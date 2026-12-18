@@ -291,7 +291,8 @@ function readings(x: Inputs) {
     value('steering', fmt(x.steering, 4), 'rad') +
     value('time', fmt(x.time), 's')
   if (x.keys)
-    html += title('键盘 · ' + (x.focused ? '场景聚焦' : '未聚焦')) + value('keys', x.keys.join(' / ') || '—')
+    html +=
+      title('键盘 · ' + (x.focused ? '场景聚焦' : '未聚焦')) + value('keys', x.keys.join(' / ') || '—')
   if (x.cameras.length) html += title('图像采样 · ' + x.cameras.join(' / ') + ' · uint8 BGR · #' + x.frame)
   if (x.ultra) {
     html += title('超声波 · 无回波为 None')
@@ -422,12 +423,25 @@ export function studioAction(k: string, n: number) {
   }
 }
 
+const converted = new WeakMap<CanvasRenderingContext2D, ImageData>()
 export function paint(c: CanvasRenderingContext2D, data: Uint8Array, w = 224, h = 126, raw = true) {
   if (c.canvas.width !== w || c.canvas.height !== h) {
     c.canvas.width = w
     c.canvas.height = h
   }
-  const img = c.createImageData(w, h)
+  if (raw && data.buffer instanceof ArrayBuffer && data.byteLength === w * h * 4) {
+    c.putImageData(
+      new ImageData(new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength), w, h),
+      0,
+      0,
+    )
+    return
+  }
+  let img = converted.get(c)
+  if (!img || img.width !== w || img.height !== h) {
+    img = c.createImageData(w, h)
+    converted.set(c, img)
+  }
   if (raw) img.data.set(data)
   else {
     const channels = data.length / (w * h)

@@ -65,25 +65,37 @@ export function grid(
   repeatV = 1,
   rev = false,
 ) {
-  const p: number[] = [],
-    t: number[] = [],
-    idx: number[] = []
-  for (let j = 0; j <= v; j++)
-    for (let i = 0; i <= u; i++) {
-      const a = j * (u + 1) + i
-      p.push(...f(i, j).toArray())
-      t.push((i / u) * repeatU, (j / v) * repeatV)
-      if (i && j)
-        idx.push(
-          ...(rev
-            ? [a, a - u - 1, a - 1, a - 1, a - u - 1, a - u - 2]
-            : [a, a - 1, a - u - 1, a - 1, a - u - 2, a - u - 1]),
-        )
+  // Fill GPU-ready arrays directly. Keep the winding and normal accumulation order.
+  const width = Math.floor(u) + 1,
+    height = Math.floor(v) + 1,
+    count = width * height
+  const p = new Float32Array(count * 3),
+    t = new Float32Array(count * 2)
+  const Index = count > 65535 ? Uint32Array : Uint16Array
+  const idx = new Index((width - 1) * (height - 1) * 6)
+  let k = 0
+  for (let j = 0; j < height; j++) {
+    for (let i = 0; i < width; i++) {
+      const a = j * width + i
+      f(i, j).toArray(p, a * 3)
+      t[a * 2] = (i / u) * repeatU
+      t[a * 2 + 1] = (j / v) * repeatV
+      if (!i || !j) continue
+      const b = a - 1,
+        c = a - width,
+        d = c - 1
+      idx[k++] = a
+      idx[k++] = rev ? c : b
+      idx[k++] = rev ? b : c
+      idx[k++] = b
+      idx[k++] = rev ? c : d
+      idx[k++] = rev ? d : c
     }
+  }
   const geo = new T.BufferGeometry()
-  geo.setAttribute('position', new T.Float32BufferAttribute(p, 3))
-  geo.setAttribute('uv', new T.Float32BufferAttribute(t, 2))
-  geo.setIndex(idx)
+  geo.setAttribute('position', new T.BufferAttribute(p, 3))
+  geo.setAttribute('uv', new T.BufferAttribute(t, 2))
+  geo.setIndex(new T.BufferAttribute(idx, 1))
   geo.computeVertexNormals()
   return geo
 }
@@ -123,8 +135,9 @@ export function grain(kind: Surface) {
       mult = kind === 'moss' ? 2.2 : kind === 'steel' ? 0.58 : kind === 'road' ? 0.71 : 1
     const noise = new Float32Array(w * h)
     for (let n = 4; n <= w; n *= 2) {
-      const g = Float32Array.from({ length: n * n }, () => rand(-1, 1)),
+      const g = new Float32Array(n * n),
         k = n / w
+      for (let i = 0; i < g.length; i++) g[i] = rand(-1, 1)
       for (let y = 0; y < h; y++)
         for (let x = 0; x < w; x++) {
           const i = (x * k) | 0,

@@ -15,6 +15,8 @@ async function engine(old) {
       resolveDir: process.cwd(),
       contents: [
         "export {Simulation,idle} from './src/sim'",
+        "export {grid} from './src/art'",
+        "export {vec} from './src/track'",
         "export {measure} from './src/python'",
         "export {devices} from './src/programs'",
         "export {PortSim,pose,portRoad} from './src/circuit'",
@@ -57,6 +59,7 @@ const base = await engine(true),
   next = await engine(false)
 const create = (e, i, v = 0) =>
   i === 9 ? new e.PortSim() : i === 10 ? new e.ChallengeSim() : new e.Simulation(i, v)
+let replayRecord
 let steps = 0,
   runs = 0,
   samples = 0
@@ -95,6 +98,8 @@ for (const name of process.argv.slice(2)) {
     if (run.seq) {
       const ticks = run.seq.map((cmd) => ({ cmd }))
       compare(10, 0, ticks)
+      replayRecord = base.pack(ticks)
+      assert.equal(replayRecord, next.pack(ticks))
       for (const e of [base, next]) assert.deepEqual(e.replay(e.pack(ticks)), run.score)
     } else {
       if (!run.success || run.trial) continue
@@ -118,6 +123,19 @@ for (let i = 0; i < 11; i++)
       cmd: { ...next.idle(), v: random() * 30 - 6, steer: random() * 70 - 35 },
     })),
   )
+// Ensure direct typed-buffer builds preserve positions, UVs, winding and normals.
+const grid = (e, u, v, reverse) => e.grid(u, v, (x, z) => e.vec(x, Math.cos(x - z), z), 59, 56, reverse)
+for (const [u, v] of [
+  [8, 9],
+  [315, 296],
+])
+  for (const reverse of [false, true]) {
+    const a = grid(base, u, v, reverse),
+      b = grid(next, u, v, reverse)
+    for (const attr of ['position', 'uv', 'normal'])
+      assert.deepEqual(b.attributes[attr].array, a.attributes[attr].array)
+    assert.deepEqual(b.index.array, a.index.array)
+  }
 let checksum = 0
 function time(name, count, make) {
   const fns = [base, next].map(make)
@@ -152,4 +170,6 @@ for (const i of [0, 9, 10])
       return s.s
     }
   })
+time('grid 315x296', 2, (e) => () => grid(e, 315, 296, true).index.count)
+if (replayRecord) time('three-lap judge', 1, (e) => () => e.replay(replayRecord).final)
 assert(Number.isFinite(checksum))

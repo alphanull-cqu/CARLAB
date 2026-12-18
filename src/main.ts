@@ -303,22 +303,18 @@ function changeCam(i: number, notify = true) {
   if (notify) note('视角　/　' + cameras[i], 1350)
 }
 function fit() {
-  const c = stage === 3 ? 2 : stage === 0 ? 2 : 0
-  changeCam(c, false)
+  changeCam(stage === 3 || stage === 0 ? 2 : 0, false)
+}
+function updateVehicle(elapsed = 0) {
+  const dusk = !!v && [0, 3, 6, 7, 8].includes(stage)
+  view.model(sim.id, sim.p, sim.lead, elapsed, dusk, stage < 0 ? undefined : sim.time)
 }
 function useSim(s: Simulation) {
   sim = s
   mini.hidden = !(sim instanceof ChallengeSim)
   view.signs(sim instanceof ChallengeSim ? sim.faces : undefined)
   view.layout(s.blocks, s.stage === 8 ? [custom.points[1]] : [])
-  view.model(
-    sim.id,
-    sim.p,
-    sim.lead,
-    0,
-    !!v && [0, 3, 6, 7, 8].includes(stage),
-    stage < 0 ? undefined : sim.time,
-  )
+  updateVehicle()
   fit()
   view.shoot(sim.p)
 }
@@ -376,8 +372,7 @@ function timeUp() {
   log('GAME OVER · ' + sim.status, true)
   // A draft without a completed control cycle has no trace to replay.
   if (ticks.length && lastReport?.ticks !== ticks) {
-    const record = (lastReport = report(sim, program, !ranked, ticks, frames))
-    storeReport(record).catch(() => note('未能保存本轮报告'))
+    storeReport(snapshot(!ranked)).catch(() => note('未能保存本轮报告'))
   }
   dismiss()
   document.body.classList.add('timed-out')
@@ -528,16 +523,20 @@ function quit(goTo?: number) {
     autoCamera = true
   }
 }
+function snapshot(practice: boolean) {
+  personalArchive()
+  const record = report(sim, program, practice, ticks, frames)
+  record.splits = splits.slice()
+  if (sim instanceof PortSim)
+    record.cup = { laps: sim.laps, sectors: sim.sectors, pit: sim.pit, events: sim.events }
+  lastReport = record
+  return record
+}
 function stopTask(message = '已停止 · 指令撤销，车速归零', error = false) {
   if (busy && !sim.status) {
     if (ticks.length) {
       sim.result(false, message)
-      const record = (lastReport = report(sim, program, true, ticks, frames))
-      record.splits = splits.slice()
-      if (sim instanceof PortSim)
-        record.cup = { laps: sim.laps, sectors: sim.sectors, pit: sim.pit, events: sim.events }
-      personalArchive()
-      void storeReport(record).catch(() => note('保存中止记录失败'))
+      void storeReport(snapshot(true)).catch(() => note('保存中止记录失败'))
     } else if (error) review.retain(stage, program)
   }
   leaveRace()
@@ -758,14 +757,7 @@ function control() {
   const cameras = opened.filter((n) => dev.includes(n) && (n === 'front' || n === 'rear'))
   const photos: Record<string, Uint8Array> = {}
   const input = measure(sim, dev, [...keys], focused(), ticks.length, cameras)
-  view.model(
-    sim.id,
-    sim.p,
-    sim.lead,
-    0,
-    !!v && [0, 3, 6, 7, 8].includes(stage),
-    stage < 0 ? undefined : sim.time,
-  )
+  updateVehicle()
   for (const name of cameras) photos[name] = view.photograph(name === 'rear')
   const now = performance.now()
   calculating = true
@@ -857,8 +849,7 @@ function commit() {
 async function finish() {
   finishing = true
   if (stage === 0) cancelChallenge()
-  personalArchive()
-  const record = (lastReport = report(sim, program, !ranked, ticks, frames))
+  const record = snapshot(!ranked)
   if (sim instanceof ChallengeSim) {
     record.challenge = sim.score()
     if (lockedWeights) record.modelHash = await vault.digest(lockedWeights)
@@ -869,13 +860,10 @@ async function finish() {
     }
     record.trial = !ranked
   }
-  record.splits = splits.slice()
   if (ranked) {
     record.rules = stage === challenge ? season : stage === 9 ? 'PORT-01.1' : rules
     record.attempt = attempt
   }
-  if (sim instanceof PortSim)
-    record.cup = { laps: sim.laps, sectors: sim.sectors, pit: sim.pit, events: sim.events }
   view.shadowCar(undefined, 0)
   const worker = py
   if (worker) {
@@ -1342,7 +1330,7 @@ async function handle(name: string) {
     py?.close()
     py = undefined
     room.close()
-    await vault.entries()
+    await vault.flush()
     rosterLock?.()
     location.reload()
     return
@@ -1862,8 +1850,7 @@ function frame(now: number) {
   }
   const active = (state === 'free' || state === 'running') && !isModal() && !document.hidden
   if (active || (one && state === 'running')) stepGame(elapsed)
-  const dusk = !!v && [0, 3, 6, 7, 8].includes(stage)
-  view.model(sim.id, sim.p, sim.lead, elapsed, dusk, stage < 0 ? undefined : sim.time)
+  updateVehicle(elapsed)
   if (stage >= 0) {
     view.shadowCar(read('ghost', true) && state !== 'done' ? previous?.ticks : undefined, sim.time)
   }

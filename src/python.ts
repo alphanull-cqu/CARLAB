@@ -77,7 +77,8 @@ export class Python {
   private deadline = 0
   private resolve?: (value: Output) => void
   private reject?: (reason: Error) => void
-  private port?: SharedArrayBuffer
+  private bytes!: Uint8Array
+  private sync!: Int32Array
   private encoder = new TextEncoder()
   ready: Promise<Output>
   constructor() {
@@ -109,15 +110,16 @@ export class Python {
   async start(code: string, devices: string[], tracing: boolean, weights?: string) {
     const ready = await this.ready
     if (ready.kind !== 'ready') return ready
-    this.port = new SharedArrayBuffer(65536 + 224 * 126 * 8)
+    const buffer = new SharedArrayBuffer(65536 + 224 * 126 * 8)
+    this.bytes = new Uint8Array(buffer)
+    this.sync = new Int32Array(buffer, 0, 2)
     const next = this.listen()
-    this.worker.postMessage({ code, devices, tracing, weights, buffer: this.port })
+    this.worker.postMessage({ code, devices, tracing, weights, buffer })
     return next
   }
   step(input: Inputs | undefined, photos: Record<string, Uint8Array> = {}) {
-    const port = this.port!,
-      bytes = new Uint8Array(port),
-      sync = new Int32Array(port, 0, 2)
+    const { bytes, sync } = this
+    // Some Chromium versions disallow encodeInto on a SharedArrayBuffer view.
     const json = this.encoder.encode(JSON.stringify(input || {}))
     if (json.length > 65528) throw Error('测量数据超过缓冲区')
     bytes.set(json, 8)

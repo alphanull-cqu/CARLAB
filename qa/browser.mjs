@@ -138,7 +138,19 @@ try {
       await p.keyboard.press('a')
       await p.keyboard.up('Control')
       await p.keyboard.sendCharacter(
-        'from carlab import Car\ncar = Car()\nwhile car.step():\n    print("CHECK", car.speed)\n',
+        `from carlab import Car, show_image
+import cv2
+car = Car()
+car.open_camera("front")
+car.open_camera("rear")
+while car.step():
+    f = car.read_camera("front")
+    r = car.read_camera("rear")
+    if f is not None and r is not None:
+        assert f.image.shape == r.image.shape == (126, 224, 3)
+        show_image("gray", cv2.cvtColor(f.image, cv2.COLOR_BGR2GRAY))
+        print("CHECK", car.speed, int(f.image.sum()), int(r.image.sum()))
+`,
       )
       await snap('bench')
       await click('run')
@@ -152,6 +164,16 @@ try {
       }
       await p.waitForFunction(
         () => document.getElementById('console').textContent.split('CHECK').length >= 4,
+      )
+      console.log(
+        'camera',
+        version,
+        await p.evaluate(() =>
+          document
+            .getElementById('console')
+            .textContent.match(/CHECK[^\n]+/g)
+            ?.slice(0, 3),
+        ),
       )
       await click('stop')
       await click('records')

@@ -70,8 +70,10 @@ export function centerline(points: Point[], port = false) {
     const id = (u - a * stride) * stride + (v - b * stride)
     return (tile.cells[id] ??= narrow(tile.ids, (u + 0.5) * size, (v + 0.5) * size, size))
   }
-  return (x: number, z: number, start = 0, end = n) =>
+  const project = (x: number, z: number, start = 0, end = n) =>
     start === 0 && end === n ? nearest(x, z, candidates(x, z)) : nearest(x, z, all, Math.floor(start), end)
+  project.clearCache = () => tiles.clear()
+  return project
 }
 
 export function heightAt(points: Point[], s: number) {

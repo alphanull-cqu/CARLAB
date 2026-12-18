@@ -4,7 +4,7 @@ import { tasks, Layout } from './track'
 import { variants } from './programs'
 import { $, modal, num, str, button } from './hud'
 import { read, owner } from './vault'
-export { save, read, storeReport, reports } from './vault'
+export { save, read, storeReport } from './vault'
 import { edition, type Entry, stamp } from './race'
 export function download(name: string, x: unknown, plain = false) {
   const a = document.createElement('a')

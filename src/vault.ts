@@ -75,6 +75,7 @@ export async function removeActive(no: string) {
   const id = owner(),
     inbox = teacher()
   if (active!.no !== no.trim()) throw Error('学号不符合当前档案')
+  await flush()
   await write(['players', 'entries', 'reports', 'meta'], (tx) => {
     tx.objectStore('players').delete(id)
     for (const k of ['entries', 'reports']) {
@@ -101,28 +102,37 @@ export function read<T>(key: string, fallback: T): T {
   if (key === 'studentNo') return (active?.no ?? fallback) as T
   return (active?.data[key] ?? fallback) as T
 }
+// Keep at most one unsnapshotted player write for synchronous changes. Once
+// IndexedDB clones the value, any further edit starts its own transaction.
+let queued: Player | undefined
+let saving = Promise.resolve()
+const pendingReports = new Set<Promise<void>>()
+export async function flush() {
+  await Promise.all([saving, ...pendingReports])
+}
 export function save(key: string, value: unknown) {
   if (!active) return
   const p = active
   p.data[key] = value
   p.updated = Date.now()
-  void write(['players'], (tx) => tx.objectStore('players').put(p)).catch(() => {
+  if (queued === p) return
+  queued = p
+  saving = write(['players'], (tx) => {
+    queued = undefined
+    tx.objectStore('players').put(p)
+  }).catch(() => {
+    if (queued === p) queued = undefined
     const label = document.getElementById('saved')
     if (label) label.textContent = '写入失败'
     window.dispatchEvent(new Event('vault-error'))
   })
 }
 export async function entries(scope = owner()): Promise<Entry[]> {
+  if (pendingReports.size) await Promise.allSettled(pendingReports)
   const all = await wait(
     (await database()).transaction('entries').objectStore('entries').index('scope').getAll(scope),
   )
   return all.sort((a, b) => b.id - a.id)
-}
-export async function reports(scope = owner()): Promise<Report[]> {
-  const list = await wait(
-    (await database()).transaction('reports').objectStore('reports').index('scope').getAll(scope),
-  )
-  return list.map((row) => row.report).sort((a, b) => b.id - a.id)
 }
 export async function getReport(uid: string, scope = owner()): Promise<Report> {
   const row = await wait((await database()).transaction('reports').objectStore('reports').get([scope, uid]))
@@ -156,7 +166,14 @@ async function check(r: Report, local = false) {
   r.sourceHash = value
   return local || (r.version === edition && verifyRun(r))
 }
-export async function storeReport(r: Report, scope = owner()) {
+export function storeReport(r: Report, scope = owner()) {
+  const pending = persistReport(r, scope)
+  pendingReports.add(pending)
+  const done = () => pendingReports.delete(pending)
+  pending.then(done, done)
+  return pending
+}
+async function persistReport(r: Report, scope: string) {
   const valid = await check(r, scope === owner())
   try {
     await write(['reports', 'entries'], (tx) => insert(tx, scope, r, valid))

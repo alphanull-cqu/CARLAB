@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { vec, roadInfo, clamp, smooth, mix, random } from './track'
+import { vec, project, roadInfo, clamp, smooth, mix, random } from './track'
 import { Batch, canvas, ink, grid, mesh, grain, PI, TAU, rng } from './art'
 const plots = [
   [-98, 156, 35, 19, 9],
@@ -253,7 +253,11 @@ export function valley(scene: T.Scene) {
         const a = (TAU * i) / 360,
           b = 254 + k * 123 + 13 * j + Math.cos(7 * a) * 20
         const top =
-          91 + k * 32 + Math.sin(7 * a + k * 9) * 44 + Math.cos(13 * a - k) * 22 + Math.cos(29 * a + 6 * k) * 18
+          91 +
+          k * 32 +
+          Math.sin(7 * a + k * 9) * 44 +
+          Math.cos(13 * a - k) * 22 +
+          Math.cos(29 * a + 6 * k) * 18
         return vec(b * Math.sin(a), -17 + (top * j) / 13 + rng(-6, 6), b * Math.cos(a))
       },
       85,
@@ -291,6 +295,8 @@ export function valley(scene: T.Scene) {
   )
   mesh(scene, far, ink(0xadb3a2, 0.97, 0, { map: moss, side: T.DoubleSide }), 0, 0, 0, false, false)
   city(scene)
+  // Terrain generation visits the whole valley. Retain only tiles later visited by cars.
+  project.clearCache()
 }
 export function atmosphere(scene: T.Scene) {
   const sun = new T.DirectionalLight(0xffe1af, 3.04),

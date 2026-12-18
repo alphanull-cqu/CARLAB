@@ -61,7 +61,11 @@ export function createView(canvas: HTMLCanvasElement) {
   })
   const probe = new T.CubeCamera(0.3, 1580, target)
   probe.position.set(-98, 11, 127)
+  // Six reflection faces see the same stationary sun and casters at startup.
+  renderer.shadowMap.autoUpdate = false
+  renderer.shadowMap.needsUpdate = true
   probe.update(renderer, scene)
+  renderer.shadowMap.autoUpdate = true
   scene.environment = target.texture
   scene.environmentIntensity = 0.79
   const cars = [carModel(0)]
@@ -75,6 +79,9 @@ export function createView(canvas: HTMLCanvasElement) {
   const eye = new T.PerspectiveCamera(58, 16 / 9, 0.15, 480)
   const buffer = new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace, depthBuffer: true })
   const pixels = new Uint8Array(W * H * 4)
+  const pixelRows = Array.from({ length: H }, (_, i) =>
+    pixels.subarray((H - 1 - i) * W * 4, (H - i) * W * 4),
+  )
   const forward = vec(),
     side = vec(),
     center = vec(),
@@ -295,7 +302,7 @@ export function createView(canvas: HTMLCanvasElement) {
     renderer.shadowMap.autoUpdate = true
     far.density = old
     const result = new Uint8Array(pixels.length)
-    for (let i = 0; i < H; i++) result.set(pixels.subarray((H - 1 - i) * W * 4, (H - i) * W * 4), i * W * 4)
+    for (let i = 0; i < H; i++) result.set(pixelRows[i], i * W * 4)
     return result
   }
   const pinMat = light(0x48fbd6),
