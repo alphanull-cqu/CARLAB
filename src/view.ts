@@ -2,7 +2,7 @@ import { buildSigns } from './playfield'
 import { challengeRoad } from './challenge'
 import * as T from 'three'
 import { portRoad } from './circuit'
-import { vec, clamp, angle, Block, roadInfo, Point } from './track'
+import { vec, clamp, angle, Block, roadInfo, Point, tasks } from './track'
 import { valley, atmosphere } from './valley'
 import { park, blockMesh } from './park'
 import { group, mesh, light, PI } from './art'
@@ -47,9 +47,11 @@ export function createView(canvas: HTMLCanvasElement) {
   valley(scene)
   const train = park(scene)
   const hill = scene.children.slice(first)
-  let dock: T.Group | undefined, venue: T.Group | undefined
+  let setHarbor: ReturnType<typeof import('./harbor').harbor> | undefined
+  let duelActive = false,
+    transition = 0
   const signs = buildSigns(scene)
-  const surface = () => (venue?.visible ? challengeRoad : portRoad)
+  const surface = () => (duelActive ? challengeRoad : portRoad)
   let inPort = false
   weather.update(vec(-98, 9, 134), 0, false)
   const target = new T.WebGLCubeRenderTarget(256, {
@@ -62,7 +64,7 @@ export function createView(canvas: HTMLCanvasElement) {
   probe.update(renderer, scene)
   scene.environment = target.texture
   scene.environmentIntensity = 0.79
-  const cars = [0, 1, 2].map((i) => carModel(i))
+  const cars = [carModel(0)]
   const lead = carModel(0, true)
   scene.add(lead.root)
   lead.root.visible = false
@@ -87,7 +89,8 @@ export function createView(canvas: HTMLCanvasElement) {
   function model(id: number, p: Pose, rival: Pose | null = null, dt = 0, dusk = false, simTime?: number) {
     if (index !== id) {
       scene.remove(actor.root)
-      actor = cars[(index = id)]
+      index = id
+      actor = cars[id] ??= carModel(id)
       scene.add(actor.root)
     }
     t += dt
@@ -176,7 +179,7 @@ export function createView(canvas: HTMLCanvasElement) {
       c.fillStyle = texts[i] ? '#4affdc' : '#fa8145'
       c.fillRect(5, 8, 10, 64)
       c.font = 'bold 43px Microsoft YaHei'
-      c.fillText(['键盘驾驶', '车道保持', '施工绕行', '自动泊车', '弯道跟车', '紧急制动'][i], 40, 56)
+      c.fillText(tasks[i], 40, 56)
       c.font = 'bold 46px Consolas'
       c.fillText(texts[i] || '—  —  —', 330, 55)
       texture.needsUpdate = true
@@ -297,16 +300,30 @@ export function createView(canvas: HTMLCanvasElement) {
   }
   const pinMat = light(0x48fbd6),
     markGeo = new T.TorusGeometry(2.38, 0.079, 8, 52)
-  function layout(obstacles: Block[], points: Point[] = []) {
-    objects.traverse((o) => {
-      if (o instanceof T.Mesh) o.geometry.dispose()
+  function release(item: T.Object3D) {
+    item.removeFromParent()
+    item.traverse((o) => {
+      if (o instanceof T.Mesh && item.userData.shape?.startsWith('car:') !== true) o.geometry.dispose()
     })
+  }
+  function layout(obstacles: Block[], points: Point[] = []) {
+    // Keep unchanged models across resets and laps. Repositioning does not
+    // require rebuilding rounded boxes, merging geometry or uploading buffers.
+    const old = objects.children.slice()
     objects.clear()
     pins.clear()
-    for (const b of obstacles) {
-      const o = blockMesh(objects, b)
-      o.position.y = (inPort ? surface() : roadInfo)(b.x, b.z).y
-    }
+    obstacles.forEach((b, i) => {
+      const key = b.kind + ':' + b.w
+      let o = old[i]
+      if (!o || o.userData.shape !== key) {
+        if (o) release(o)
+        o = blockMesh(objects, b)
+        o.userData.shape = key
+      } else objects.add(o)
+      o.position.set(b.x, (inPort ? surface() : roadInfo)(b.x, b.z).y, b.z)
+      o.rotation.y = -b.yaw
+    })
+    for (let i = obstacles.length; i < old.length; i++) release(old[i])
     for (const p of points)
       mesh(pins, markGeo, pinMat, p.x, roadInfo(p.x, p.z).y + 0.09, p.z, false).rotation.x = -PI / 2
   }
@@ -329,14 +346,18 @@ export function createView(canvas: HTMLCanvasElement) {
     signs: signs.set,
     signBox: (dir: boolean) => signs.box(dir, eye),
     async usePort(on: boolean, duel = false) {
-      if (duel && !venue) venue = (await import('./harbor')).harbor(scene, true)
-      if (venue) venue.visible = duel
+      const request = ++transition
+      if (on && !setHarbor) {
+        const { harbor } = await import('./harbor')
+        if (request !== transition) return
+        setHarbor = harbor(scene)
+      }
+      setHarbor?.(on, duel)
+      duelActive = on && duel
       signs.set()
-      if (on && !duel && !dock) dock = (await import('./harbor')).harbor(scene)
       inPort = on
       for (const o of hill) o.visible = !on
       for (const o of scorePlates) o.visible = !on
-      if (dock) dock.visible = on && !duel
     },
     setCarVisible(visible: boolean) {
       actor.root.visible = visible

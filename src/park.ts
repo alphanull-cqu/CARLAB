@@ -1,6 +1,21 @@
 import * as T from 'three'
 import { at, vec, gate, span, brake, lot, zoneRects, length, parking, Block, cones } from './track'
-import { Batch, ink, mesh, grid, grain, box, label, group, light, PI, shadow, canvas, rod, bake } from './art'
+import {
+  Batch,
+  ink,
+  mesh,
+  grid,
+  grain,
+  box,
+  label,
+  group,
+  light,
+  PI,
+  shadow,
+  canvas,
+  rod,
+  bake,
+} from './art'
 import { carModel } from './vehicle'
 const iron = 0x6c777c,
   ash = 0x42494c,
@@ -18,6 +33,28 @@ const caution = ink(0xffffff, 0.68, 0, {
     for (let j = 0; j < 600; j += 128) c.fillRect(0, j, 256, 61)
   }),
 })
+// Each parked car (or fixed cone) is the same rigid assembly. Preserve material
+// boundaries and each child transform, submitting one draw per part.
+function staticGroup(scene: T.Scene, blocks: Block[]) {
+  if (!blocks.length) return
+  const part = blockMesh(new T.Group(), blocks[0])
+  part.position.x = part.position.z = part.rotation.y = 0
+  part.updateMatrixWorld(true)
+  const placement = new T.Matrix4()
+  part.traverse((o) => {
+    if (!(o instanceof T.Mesh)) return
+    const batch = new T.InstancedMesh(o.geometry, o.material, blocks.length)
+    blocks.forEach((b, i) => {
+      placement.makeRotationY(-b.yaw).setPosition(b.x, 0, b.z)
+      batch.setMatrixAt(i, placement.multiply(o.matrixWorld))
+    })
+    batch.castShadow = o.castShadow
+    batch.receiveShadow = o.receiveShadow
+    scene.add(batch)
+  })
+}
+const coneOrange = ink(0xff5713, 0.55),
+  coneBase = ink(0x28292c)
 export function blockMesh(parent: T.Group, b: Block) {
   const g = group(parent, b.x, b.kind === 'car' ? 22 : 9, b.z, -b.yaw)
   if (b.kind === 'car') {
@@ -25,8 +62,8 @@ export function blockMesh(parent: T.Group, b: Block) {
     g.add(model.root)
     return g
   }
-  const body = ink(0xff5713, 0.55),
-    gray = ink(0x28292c)
+  const body = coneOrange,
+    gray = coneBase
   if (b.kind === 'cone') {
     box(g, gray, 0, 0.047, 0, 0.62, 0.094, 0.62, 0.035)
     for (const [a, z, m] of [
@@ -245,7 +282,8 @@ function streets(scene: T.Scene) {
       const p = a.clone().lerp(b, i / n)
       rail.cube(iron, p.x, y + 0.45, p.z, 0.12, 0.95, 0.12)
     }
-    for (const h of [0.4, 0.87]) rail.beam(iron, a.clone().add(vec(0, h)), b.clone().add(vec(0, h)), 0.13, 0.13)
+    for (const h of [0.4, 0.87])
+      rail.beam(iron, a.clone().add(vec(0, h)), b.clone().add(vec(0, h)), 0.13, 0.13)
   }
   for (let i = 0; i < 8; i++) {
     mark.cube(0xfaf0d6, 27 + (i - 3.5) * 4.3, 22.015, -126.6, 0.105, 0.024, 6.8)
@@ -280,7 +318,13 @@ function streets(scene: T.Scene) {
   for (const s of side) {
     rail.beam(yellow, vec(23, 9.04, 140 + 3.62 * s), vec(12, 11.28, 140 + 3.62 * s), 0.136, 0.131)
     for (let x = 12; x <= 22; x += 2) {
-      rail.beam(ash, vec(x, 9, 140 + 3.45 * s), vec(x, 9.01 + (23 - x) * 0.204, 140 + 3.45 * s), 0.148, 0.15)
+      rail.beam(
+        ash,
+        vec(x, 9, 140 + 3.45 * s),
+        vec(x, 9.01 + (23 - x) * 0.204, 140 + 3.45 * s),
+        0.148,
+        0.15,
+      )
       rail.beam(
         yellow,
         vec(x, 9 + (23 - x) * 0.204, 140 + 3.46 * s),
@@ -347,8 +391,7 @@ function depot(scene: T.Scene) {
     }
   label(garage, '///   CARLAB     山 地 试 验 园', 0, 8.25, 1.587, 17.21, 1.46)
   b.flush()
-  const markers = group(scene)
-  for (const b of cones) blockMesh(markers, b)
+  staticGroup(scene, cones)
   plaza(scene)
 }
 function campus(scene: T.Scene) {
@@ -388,9 +431,11 @@ function campus(scene: T.Scene) {
       for (let j = 0; j < 2; j++) b.cube(iron, (w / 2) * s, 12.88 + j * 0.32, 0, 0.093, 0.086, 15.86)
       b.cube(0x536068, (w / 2) * s + 0.7 * s, 4.3, 0, 1.6, 0.2, 15.3)
       for (let k = -7; k <= 7; k++) b.cube(iron, (w / 2 + 1.44) * s, 4.74, k, 0.083, 0.94, 0.082)
-      for (let j = 0; j < 2; j++) b.cube(0xa1a49e, (w / 2 + 1.44) * s, 4.65 + j * 0.47, 0, 0.067, 0.073, 15.33)
+      for (let j = 0; j < 2; j++)
+        b.cube(0xa1a49e, (w / 2 + 1.44) * s, 4.65 + j * 0.47, 0, 0.067, 0.073, 15.33)
     }
-    for (let i = 0; i < 4; i++) b.cube(0x928e81, 0, 0.09 - i * 0.107, 10.1 + i * 0.66, 13.05 + i, 0.22, 0.77)
+    for (let i = 0; i < 4; i++)
+      b.cube(0x928e81, 0, 0.09 - i * 0.107, 10.1 + i * 0.66, 13.05 + i, 0.22, 0.77)
     for (let i = 0; i < 6; i++) {
       b.cube(0x84847c, i * 4 - 11, 13.28, -3, 2.49, 1.26, 3.16)
       for (let j = 0; j < 5; j++) b.cube(ash, i * 4 - 11, 12.89 + j * 0.196, -1.39, 2.05, 0.098, 0.082)
@@ -454,8 +499,7 @@ export function park(scene: T.Scene) {
   bridge(scene)
   depot(scene)
   campus(scene)
-  const lotCars = group(scene)
-  parking.forEach((p) => blockMesh(lotCars, p))
+  staticGroup(scene, parking)
   return train(scene)
 }
 

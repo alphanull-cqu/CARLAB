@@ -10,10 +10,12 @@ export const vec = (x = 0, y = 0, z = 0) => new Vector3(x, y, z)
 export const angle = (r: number) => Math.atan2(Math.sin(r), Math.cos(r))
 export const rad = Math.PI / 180
 export function random(seed: number) {
-  return (a = 0, b = 1) => {
+  const next = (a = 0, b = 1) => {
     seed = (Math.imul(48271, seed) >>> 0) % 2147483647
     return mix(a, b, seed / 2147483647)
   }
+  next.snapshot = () => seed
+  return next
 }
 // 路线的正向是北、东、南、西。正舵角向车辆右侧，所有距离单位均为米。
 const survey = [

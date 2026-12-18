@@ -25,7 +25,16 @@ function panel(g: T.Group, m: T.Material, points: number[][], z: number, depth =
   })
   return mesh(g, geo, m, 0, 0, z)
 }
-const ring = (g: T.Group, m: T.Material, x: number, y: number, z: number, r: number, t: number, axis = 0) => {
+const ring = (
+  g: T.Group,
+  m: T.Material,
+  x: number,
+  y: number,
+  z: number,
+  r: number,
+  t: number,
+  axis = 0,
+) => {
   const o = mesh(g, new T.TorusGeometry(r, t, 7, 44), m, x, y, z)
   o.rotation.y = axis
   return o
@@ -111,7 +120,7 @@ function tyre(r: number, wide: number, id: number) {
   bake(g)
   return g
 }
-export function carModel(id: number, simple = false) {
+function buildCar(id: number, simple: boolean) {
   const root = new T.Group(),
     body = group(root),
     chassis = group(body),
@@ -119,7 +128,9 @@ export function carModel(id: number, simple = false) {
   const rally = id === 1,
     fast = id === 2,
     R = rally ? 0.504 : fast ? 0.43 : 0.462
-  const paint = simple ? matte : ink([0xf5f5ed, 0xffad08, 0x1047b9][id], 0.235, 0.34, { envMapIntensity: 1.13 })
+  const paint = simple
+    ? matte
+    : ink([0xf5f5ed, 0xffad08, 0x1047b9][id], 0.235, 0.34, { envMapIntensity: 1.13 })
   const trim = simple ? dark : fast ? alu : orange
   const lamps = light(0xff341c),
     hot = fast ? 0.91 : rally ? 1.08 : 1
@@ -341,7 +352,8 @@ export function carModel(id: number, simple = false) {
         ],
         0.14,
       )
-      for (let i = 0; i < 5; i++) box(face, rim, 0, 0.279 + i * 0.059, 0.176, 1.49 - i * 0.057, 0.015, 0.023)
+      for (let i = 0; i < 5; i++)
+        box(face, rim, 0, 0.279 + i * 0.059, 0.176, 1.49 - i * 0.057, 0.015, 0.023)
       for (let i = -9; i <= 9; i++) box(face, rim, i * 0.072, 0.411, 0.175, 0.01, 0.29, 0.019)
       box(face, dark, 0, 0.404, 0.199, 0.59, 0.233, 0.072, 0.028)
       panel(
@@ -444,7 +456,8 @@ export function carModel(id: number, simple = false) {
         box(face, dark, i * 0.138, 0.228, 0.168, 0.029, 0.177, 0.16, 0.01).rotation.x = -0.33
       ring(face, orange, 0, 0.147, 0.255, 0.057, 0.013)
       if (fast) {
-        for (const s of sides) box(face, black, s * 0.647, 1.17, -0.152, 0.04, 0.24, 0.129).rotation.x = 0.22
+        for (const s of sides)
+          box(face, black, s * 0.647, 1.17, -0.152, 0.04, 0.24, 0.129).rotation.x = 0.22
         box(face, dark, 0, 1.294, -0.117, 2.05, 0.056, 0.28, 0.017).rotation.x = -0.12
       }
     }
@@ -462,7 +475,6 @@ export function carModel(id: number, simple = false) {
   }
   bake(chassis)
   bake(cabin)
-  const wheels: { turn: T.Group; spin: T.Group; k: number; s: number }[] = []
   const wheel = simple ? null : tyre(R, rally ? 0.43 : 0.361, id)
   for (const s of sides)
     for (const k of sides) {
@@ -477,22 +489,40 @@ export function carModel(id: number, simple = false) {
         rod(spin, rim, vec(s * 0.186), vec(s * 0.199), R * 0.66, 16)
       }
     }
-  // 轮心与车壳分离，可单独计算阿克曼转角
-  for (const turn of root.children.slice(1) as T.Group[])
+  shadow(root, 0, 0.031, 0, 3.13, 5.99)
+  return { root, lamps, radius: R }
+}
+
+// Wheels, body roll and brake lights are per car. The traffic, parked and ghost
+// cars can safely share all vertex buffers and non-animated materials.
+let traffic: ReturnType<typeof buildCar> | undefined
+export function carModel(id: number, simple = false) {
+  const shared = simple && id === 0
+  const source = shared ? (traffic ??= buildCar(id, true)) : buildCar(id, simple)
+  const root = shared ? source.root.clone() : source.root
+  const lamps = shared ? source.lamps.clone() : source.lamps
+  if (shared)
+    root.traverse((o) => {
+      if (o instanceof T.Mesh && o.material === source.lamps) o.material = lamps
+    })
+  const body = root.children[0],
+    contact = root.children.at(-1)!
+  const wheels: { turn: T.Group; spin: T.Group; k: number; s: number }[] = []
+  for (const turn of root.children.slice(1, -1) as T.Group[])
     wheels.push({
       turn,
       spin: turn.children[0] as T.Group,
       k: Math.sign(turn.position.z),
       s: Math.sign(turn.position.x),
     })
-  const contact = shadow(root, 0, 0.031, 0, 3.13, 5.99)
   return {
     root,
     body,
     update: (steer: number, dist: number, stop: boolean, acc: number, lat: number, air: number) => {
       for (const { turn, spin, k, s } of wheels) {
-        turn.rotation.y = k < 0 ? -Math.atan(Math.tan(steer) / (1 - ((s * 0.91) / 2.64) * Math.tan(steer))) : 0
-        spin.rotation.x = -dist / R
+        turn.rotation.y =
+          k < 0 ? -Math.atan(Math.tan(steer) / (1 - ((s * 0.91) / 2.64) * Math.tan(steer))) : 0
+        spin.rotation.x = -dist / source.radius
       }
       lamps.color.set(stop ? 0xff7255 : 0xff2c18)
       body.rotation.x = clamp(acc * 0.0018, -0.034, 0.024)

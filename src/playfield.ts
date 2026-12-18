@@ -18,9 +18,7 @@ const mint = 0x27efd0,
   violet = 0xbf99ff,
   dark = 0x12283b,
   gold = 0xffcb45
-export function playfield(port: T.Group, asphalt: T.Material, stone: T.Material) {
-  const b = new Batch(port),
-    paint = new Batch(port)
+export function playfield(port: T.Group, asphalt: T.Material, stone: T.Material, b: Batch, paint: Batch) {
   const ribbon = (
     a: number,
     end: number,
@@ -112,8 +110,6 @@ export function playfield(port: T.Group, asphalt: T.Material, stone: T.Material)
     const p = spot(m, 5.9, 1.9)
     label(port, '❮❮', p.p.x, p.p.y, p.p.z, 1.93, 0.89, -p.yaw - 0.38, '#522491', '#ffffff')
   }
-  b.flush()
-  paint.flush(false)
 }
 
 export const kinds = ['30', '50', 'left', 'right'] as const
@@ -209,7 +205,10 @@ export function buildSigns(scene: T.Scene) {
       const xx: number[] = [],
         yy: number[] = []
       for (let i = 0; i < pts.count; i++) {
-        const p = new T.Vector3().fromBufferAttribute(pts, i).applyMatrix4(plate.matrixWorld).project(camera)
+        const p = new T.Vector3()
+          .fromBufferAttribute(pts, i)
+          .applyMatrix4(plate.matrixWorld)
+          .project(camera)
         if (p.z > 1 || p.z < -1) continue
         xx.push((p.x + 1) * 112)
         yy.push((1 - p.y) * 63)

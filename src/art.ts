@@ -103,9 +103,13 @@ export function canvas(
   map.colorSpace = T.SRGBColorSpace
   return map
 }
-export function grain(kind: 'road' | 'concrete' | 'moss' | 'steel' | 'rubber') {
+type Surface = 'road' | 'concrete' | 'moss' | 'steel' | 'rubber'
+const surfaces = new Map<Surface, T.CanvasTexture>()
+export function grain(kind: Surface) {
+  const cached = surfaces.get(kind)
+  if (cached) return cached
   const size = kind === 'road' ? 1024 : 512
-  return canvas(size, size, (c, w, h) => {
+  const texture = canvas(size, size, (c, w, h) => {
     const img = c.createImageData(w, h),
       a = img.data
     const base = {
@@ -170,6 +174,8 @@ export function grain(kind: 'road' | 'concrete' | 'moss' | 'steel' | 'rubber') {
         }
     }
   })
+  surfaces.set(kind, texture)
+  return texture
 }
 const signs = new Map<string, T.Material>()
 export function label(
